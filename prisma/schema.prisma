@@ -69,6 +69,7 @@ model AjuanProfilSiswa {
   id               Int      @id @default(autoincrement())
   siswa_id         Int
   data_perubahan   String   @db.Text
+  data_sebelum     String?  @db.Text
   status           String   @default("MENUNGGU") // MENUNGGU, DISETUJUI, DITOLAK
   created_at       DateTime @default(now())
   updated_at       DateTime @updatedAt

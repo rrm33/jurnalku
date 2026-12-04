@@ -1,14 +1,15 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { getAllAjuanSiswa, approveAjuan, rejectAjuan } from "@/actions/ajuan";
+import { getAllAjuanSiswa, approveAjuan, rejectAjuan, cancelApproveAjuan } from "@/actions/ajuan";
 import Swal from "sweetalert2";
-import { CheckCircle, XCircle, Clock, User, Eye, AlertCircle } from "lucide-react";
+import { CheckCircle, XCircle, Clock, User, Eye, AlertCircle, RotateCcw } from "lucide-react";
 
 export default function AjuanProfilPage() {
   const [studentList, setStudentList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedStudent, setSelectedStudent] = useState(null);
+  const [previewPhoto, setPreviewPhoto] = useState(null);
 
   const fetchAjuan = async () => {
     setLoading(true);
@@ -67,6 +68,42 @@ export default function AjuanProfilPage() {
             const updatedStudent = { ...selectedStudent };
             updatedStudent.ajuanProfil = updatedStudent.ajuanProfil.map(aj => 
               aj.id === id ? { ...aj, status: "DITOLAK", updated_at: new Date() } : aj
+            );
+            setSelectedStudent(updatedStudent);
+          }
+          window.dispatchEvent(new Event('refreshNotifs'));
+          fetchAjuan();
+        } else {
+          Swal.fire("Gagal", res.message, "error");
+        }
+      }
+    } catch (error) {
+      console.error(error);
+      Swal.fire("Error Server", "Terjadi kesalahan jaringan atau server sedang sibuk (500).", "error");
+    }
+  };
+
+  const handleCancelApprove = async (id) => {
+    try {
+      const confirm = await Swal.fire({
+        title: "Batalkan Persetujuan?",
+        text: "Data profil siswa yang disetujui pada ajuan ini akan dikembalikan ke data sebelumnya (jika masih aktif), dan status ajuan kembali menjadi MENUNGGU.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Ya, Batalkan",
+        cancelButtonText: "Batal",
+        confirmButtonColor: "#e11d48"
+      });
+
+      if (confirm.isConfirmed) {
+        const res = await cancelApproveAjuan(id);
+        if (res.success) {
+          Swal.fire("Dibatalkan!", res.message, "success");
+
+          if (selectedStudent) {
+            const updatedStudent = { ...selectedStudent };
+            updatedStudent.ajuanProfil = updatedStudent.ajuanProfil.map(aj =>
+              aj.id === id ? { ...aj, status: "MENUNGGU", data_sebelum: null, updated_at: new Date() } : aj
             );
             setSelectedStudent(updatedStudent);
           }
@@ -234,7 +271,11 @@ export default function AjuanProfilPage() {
                                 {val ? (
                                   key === 'foto' ? (
                                     /* eslint-disable-next-line @next/next/no-img-element */
-                                    <div className="relative group w-12 h-12 cursor-pointer">
+                                    <div
+                                      onClick={() => setPreviewPhoto(val)}
+                                      className="relative group w-12 h-12 cursor-pointer"
+                                      title="Klik untuk perbesar foto"
+                                    >
                                         <img src={val} alt="Foto Baru" className="h-full w-full object-cover rounded shadow-sm border border-slate-200" />
                                         <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 rounded transition-opacity flex items-center justify-center">
                                             <Eye size={16} className="text-white"/>
@@ -270,8 +311,18 @@ export default function AjuanProfilPage() {
                                   <CheckCircle size={14} /> Setujui
                                 </button>
                               </div>
+                            ) : ajuan.status === "DISETUJUI" ? (
+                              <div className="flex items-center justify-center">
+                                <button
+                                  onClick={() => handleCancelApprove(ajuan.id)}
+                                  className="px-3 py-1.5 rounded-lg bg-white border border-amber-200 text-amber-700 hover:bg-amber-50 hover:border-amber-300 flex items-center justify-center transition-colors shadow-sm font-bold text-xs gap-1"
+                                  title="Batalkan Persetujuan dan Kembalikan ke MENUNGGU"
+                                >
+                                  <RotateCcw size={14} /> Batalkan Persetujuan
+                                </button>
+                              </div>
                             ) : (
-                              <span className="text-slate-300 text-xs italic font-medium px-4">Selesai</span>
+                              <span className="text-slate-300 text-xs italic font-medium px-4">Ditolak</span>
                             )}
                           </td>
                         </tr>
@@ -282,6 +333,22 @@ export default function AjuanProfilPage() {
               </div>
             </div>
             
+          </div>
+        </div>
+      )}
+
+      {/* Modal Preview Foto */}
+      {previewPhoto && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm animate-in fade-in" onClick={() => setPreviewPhoto(null)}>
+          <div className="relative max-w-lg w-full bg-white rounded-2xl p-3 shadow-2xl" onClick={e => e.stopPropagation()}>
+            <button
+              onClick={() => setPreviewPhoto(null)}
+              className="absolute -top-3 -right-3 w-8 h-8 flex items-center justify-center bg-rose-500 hover:bg-rose-600 text-white rounded-full shadow-lg font-bold transition-colors"
+            >
+              ✕
+            </button>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={previewPhoto} alt="Pratinjau Foto" className="w-full max-h-[75vh] object-contain rounded-xl bg-slate-100" />
           </div>
         </div>
       )}

@@ -73,21 +73,54 @@ export async function getAllAjuanSiswa() {
   }
 }
 
+function safeParseJson(raw) {
+  if (!raw) return {};
+  try {
+    return JSON.parse(raw) || {};
+  } catch {
+    return {};
+  }
+}
+
+function normalizeFieldValue(key, val) {
+  if (val === undefined || val === null || val === "") return null;
+  if (key === "tgl_lahir") {
+    const d = val instanceof Date ? val : new Date(val);
+    return Number.isNaN(d.getTime()) ? null : d.toISOString().split("T")[0];
+  }
+  return val;
+}
+
+function formatForPrismaUpdate(key, val) {
+  if (val === undefined || val === null) return null;
+  if (key === "tgl_lahir") {
+    const d = val instanceof Date ? val : new Date(val);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  return val;
+}
+
 export async function approveAjuan(ajuanId) {
   try {
     const ajuan = await prisma.ajuanProfilSiswa.findUnique({ where: { id: ajuanId } });
     if (!ajuan) throw new Error("Ajuan tidak ditemukan.");
     if (ajuan.status !== "MENUNGGU") throw new Error("Ajuan ini sudah diproses sebelumnya.");
 
-    const dataPerubahan = JSON.parse(ajuan.data_perubahan);
+    const currentSiswa = await prisma.siswa.findUnique({ where: { id: ajuan.siswa_id } });
+    if (!currentSiswa) throw new Error("Data siswa tidak ditemukan.");
+
+    const dataPerubahan = safeParseJson(ajuan.data_perubahan);
     
-    // Pastikan data_perubahan tidak menyimpan string literal "null" tapi benar-benar null JS
+    // Pastikan data_perubahan tidak menyimpan nilai mentah yang salah format & simpan snapshot data sebelumnya
     const sanitizedData = {};
+    const dataSebelum = {};
     for (const key in dataPerubahan) {
-      sanitizedData[key] = dataPerubahan[key];
+      sanitizedData[key] = formatForPrismaUpdate(key, dataPerubahan[key]);
+      const prevVal = currentSiswa[key];
+      dataSebelum[key] = prevVal instanceof Date ? prevVal.toISOString() : (prevVal ?? null);
     }
 
-    // Gunakan transaksi untuk update siswa dan ubah status ajuan
+    // Gunakan transaksi untuk update siswa dan ubah status ajuan beserta snapshot data sebelum perubahan
     await prisma.$transaction([
       prisma.siswa.update({
         where: { id: ajuan.siswa_id },
@@ -95,12 +128,16 @@ export async function approveAjuan(ajuanId) {
       }),
       prisma.ajuanProfilSiswa.update({
         where: { id: ajuanId },
-        data: { status: "DISETUJUI" }
+        data: {
+          status: "DISETUJUI",
+          data_sebelum: JSON.stringify(dataSebelum)
+        }
       })
     ]);
 
     revalidatePath("/beranda/master/ajuan-profil");
     revalidatePath("/beranda/master/siswa");
+    revalidatePath("/beranda-siswa/profil");
     
     return { success: true, message: "Ajuan disetujui, profil siswa berhasil diperbarui." };
   } catch (error) {
@@ -119,6 +156,140 @@ export async function approveAjuan(ajuanId) {
     }
     
     return { success: false, message: error.message || "Terjadi kesalahan saat menyetujui ajuan." };
+  }
+}
+
+export async function cancelApproveAjuan(ajuanId) {
+  try {
+    const ajuan = await prisma.ajuanProfilSiswa.findUnique({ where: { id: ajuanId } });
+    if (!ajuan) throw new Error("Ajuan tidak ditemukan.");
+    if (ajuan.status !== "DISETUJUI") throw new Error("Hanya ajuan yang berstatus DISETUJUI yang dapat dibatalkan.");
+
+    const currentSiswa = await prisma.siswa.findUnique({ where: { id: ajuan.siswa_id } });
+    if (!currentSiswa) throw new Error("Data siswa tidak ditemukan.");
+
+    const dataPerubahan = safeParseJson(ajuan.data_perubahan);
+    const dataSebelum = ajuan.data_sebelum ? safeParseJson(ajuan.data_sebelum) : null;
+
+    // Ambil ajuan DISETUJUI lainnya milik siswa ini untuk menjaga konsistensi riwayat & fallback data lama
+    const otherApproved = await prisma.ajuanProfilSiswa.findMany({
+      where: {
+        siswa_id: ajuan.siswa_id,
+        status: "DISETUJUI",
+        id: { not: ajuanId }
+      },
+      orderBy: { updated_at: "desc" }
+    });
+
+    const parsedOthers = otherApproved.map((item) => ({
+      id: item.id,
+      perubahan: safeParseJson(item.data_perubahan),
+      sebelum: item.data_sebelum ? safeParseJson(item.data_sebelum) : null,
+      sebelumModified: false
+    }));
+
+    const revertData = {};
+    const unrevertedFields = [];
+
+    for (const key of Object.keys(dataPerubahan)) {
+      const hasKnownPrev = dataSebelum !== null && Object.prototype.hasOwnProperty.call(dataSebelum, key);
+      const isCurrentlyActive =
+        normalizeFieldValue(key, currentSiswa[key]) === normalizeFieldValue(key, dataPerubahan[key]);
+
+      if (isCurrentlyActive) {
+        if (hasKnownPrev) {
+          revertData[key] = formatForPrismaUpdate(key, dataSebelum[key]);
+        } else {
+          // Fallback untuk riwayat lama yang belum memiliki snapshot data_sebelum:
+          // cari pengajuan DISETUJUI lain yang pernah mengubah kolom ini
+          const prevApproved = parsedOthers.find((o) =>
+            Object.prototype.hasOwnProperty.call(o.perubahan, key)
+          );
+          if (prevApproved) {
+            revertData[key] = formatForPrismaUpdate(key, prevApproved.perubahan[key]);
+          } else {
+            unrevertedFields.push(key);
+          }
+        }
+      } else if (hasKnownPrev) {
+        // Jika kolom ini sudah ditimpa ajuan lain setelahnya, perbarui rantai data_sebelum milik ajuan tersebut
+        for (const other of parsedOthers) {
+          if (
+            other.sebelum &&
+            Object.prototype.hasOwnProperty.call(other.sebelum, key) &&
+            normalizeFieldValue(key, other.sebelum[key]) === normalizeFieldValue(key, dataPerubahan[key])
+          ) {
+            other.sebelum[key] = dataSebelum[key];
+            other.sebelumModified = true;
+          }
+        }
+      }
+    }
+
+    const operations = [];
+
+    if (Object.keys(revertData).length > 0) {
+      operations.push(
+        prisma.siswa.update({
+          where: { id: ajuan.siswa_id },
+          data: revertData
+        })
+      );
+    }
+
+    for (const other of parsedOthers) {
+      if (other.sebelumModified) {
+        operations.push(
+          prisma.ajuanProfilSiswa.update({
+            where: { id: other.id },
+            data: { data_sebelum: JSON.stringify(other.sebelum) }
+          })
+        );
+      }
+    }
+
+    operations.push(
+      prisma.ajuanProfilSiswa.update({
+        where: { id: ajuanId },
+        data: {
+          status: "MENUNGGU",
+          data_sebelum: null
+        }
+      })
+    );
+
+    await prisma.$transaction(operations);
+
+    revalidatePath("/beranda/master/ajuan-profil");
+    revalidatePath("/beranda/master/siswa");
+    revalidatePath("/beranda-siswa/profil");
+
+    if (unrevertedFields.length > 0) {
+      return {
+        success: true,
+        message: `Persetujuan dibatalkan (status kembali ke MENUNGGU). Catatan: karena ini persetujuan lama sebelum pembaruan, kolom (${unrevertedFields.join(", ")}) pada profil siswa tetap dipertahankan.`
+      };
+    }
+
+    return {
+      success: true,
+      message: "Persetujuan berhasil dibatalkan. Data profil siswa dan status ajuan telah dikembalikan."
+    };
+  } catch (error) {
+    console.error("Error cancelApproveAjuan:", error);
+
+    if (error.code === 'P2002') {
+      let field = 'Data unik';
+      if (error.meta && error.meta.target) {
+        field = Array.isArray(error.meta.target) ? error.meta.target.join(', ') : error.meta.target;
+      }
+      return {
+        success: false,
+        message: `Gagal membatalkan persetujuan: ${field} sebelumnya sudah digunakan oleh siswa lain.`
+      };
+    }
+
+    return { success: false, message: error.message || "Terjadi kesalahan saat membatalkan persetujuan." };
   }
 }
 
