@@ -25,9 +25,10 @@ export async function getNewTugasCount() {
 
     const newTugasCount = await prisma.tugas.count({
       where: {
+        is_active: true,
         rpp: {
           kelas_id: siswa.kelas_id,
-          // filter is_active true diganti di JS atau diabaikan khusus count ini
+          is_active: true
         },
         pengumpulan: {
           none: {
@@ -75,6 +76,9 @@ export async function getKbmSiswa() {
         mapel: true,
         guru: true,
         tugas: {
+          where: {
+            is_active: true
+          },
           include: {
             pengumpulan: {
               where: {
@@ -118,14 +122,23 @@ export async function getKbmStatsSiswa() {
     });
 
     const totalTugasTersedia = await prisma.tugas.count({
-      where: { rpp: { kelas_id: siswa.kelas_id, is_active: true } }
+      where: {
+        is_active: true,
+        rpp: { kelas_id: siswa.kelas_id, is_active: true }
+      }
     });
 
     const totalTugasSelesai = await prisma.pengumpulanTugas.count({
-      where: { siswa_id: siswaId }
+      where: {
+        siswa_id: siswaId,
+        tugas: {
+          is_active: true,
+          rpp: { kelas_id: siswa.kelas_id, is_active: true }
+        }
+      }
     });
 
-    const totalTugasBelum = totalTugasTersedia - totalTugasSelesai;
+    const totalTugasBelum = Math.max(0, totalTugasTersedia - totalTugasSelesai);
 
     return { totalKbm, totalTugasTersedia, totalTugasSelesai, totalTugasBelum };
   } catch (error) {
@@ -164,9 +177,15 @@ export async function submitTugas(formDataPayload) {
       filePath = `/uploads/jawaban/${filename}`;
     }
 
-    // Cek apakah tugas masih ada atau sudah melewati deadline?
-    const tugas = await prisma.tugas.findUnique({ where: { id: tugas_id } });
+    // Cek apakah tugas masih ada, aktif, atau sudah melewati deadline?
+    const tugas = await prisma.tugas.findUnique({
+      where: { id: tugas_id },
+      include: { rpp: true }
+    });
     if (!tugas) return { success: false, message: "Tugas tidak ditemukan." };
+    if (tugas.is_active === false || tugas.rpp?.is_active === false) {
+      return { success: false, message: "Tugas / penilaian ini sedang dinonaktifkan oleh guru." };
+    }
     if (tugas.deadline && new Date() > new Date(tugas.deadline)) {
        return { success: false, message: "Tugas sudah melewati batas waktu." };
     }
@@ -227,6 +246,9 @@ export async function getKbmDetailSiswa(kbmId) {
         mapel: true,
         guru: true,
         tugas: {
+          where: {
+            is_active: true
+          },
           include: {
             pengumpulan: {
               where: {

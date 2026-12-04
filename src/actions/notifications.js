@@ -9,7 +9,15 @@ export async function getAdminNotifications() {
     });
 
     const penilaianCount = await prisma.pengumpulanTugas.count({
-      where: { nilai: null }
+      where: {
+        nilai: null,
+        tugas: {
+          is_active: true,
+          rpp: {
+            is_active: true
+          }
+        }
+      }
     });
 
     return {

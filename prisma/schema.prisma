@@ -131,6 +131,7 @@ model Tugas {
   poin_maks        Int       @default(100)
   file             String?
   gunakan_code_editor Boolean @default(false)
+  is_active        Boolean   @default(true)
   
   rpp_id           Int
   rpp              Rpp       @relation(fields: [rpp_id], references: [id])

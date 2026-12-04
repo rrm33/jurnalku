@@ -11,10 +11,28 @@ export async function getDashboardStats() {
     const totalMapel = await prisma.mapel.count();
     const totalRpp = await prisma.rpp.count();
     
-    const totalTugas = await prisma.tugas.count();
-    const totalPengumpulan = await prisma.pengumpulanTugas.count();
+    const totalTugas = await prisma.tugas.count({
+      where: {
+        is_active: true,
+        rpp: { is_active: true }
+      }
+    });
+    const totalPengumpulan = await prisma.pengumpulanTugas.count({
+      where: {
+        tugas: {
+          is_active: true,
+          rpp: { is_active: true }
+        }
+      }
+    });
     const totalDinilai = await prisma.pengumpulanTugas.count({
-      where: { nilai: { not: null } }
+      where: {
+        nilai: { not: null },
+        tugas: {
+          is_active: true,
+          rpp: { is_active: true }
+        }
+      }
     });
     const totalBelumDinilai = totalPengumpulan - totalDinilai;
     
@@ -23,6 +41,12 @@ export async function getDashboardStats() {
     // Total Siswa Mengerjakan = DISTINCT siswa_id dari PengumpulanTugas
     const siswaMengerjakanAgg = await prisma.pengumpulanTugas.groupBy({
       by: ['siswa_id'],
+      where: {
+        tugas: {
+          is_active: true,
+          rpp: { is_active: true }
+        }
+      }
     });
     const totalSiswaMengerjakan = siswaMengerjakanAgg.length;
     // Siswa belum mengerjakan = Total Siswa - Siswa yang pernah ngerjain tugas (meski ini simplifikasi)

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { getTugasDenganPenilaian, simpanNilaiMasal } from "@/actions/penilaian";
+import { getTugasDenganPenilaian, simpanNilaiMasal, toggleActiveTugas } from "@/actions/penilaian";
 import { ArrowLeft, CheckCircle2, Clock, Download, FileText, CheckSquare, FileWarning, Search, Save, AlertCircle, X, ExternalLink } from "lucide-react";
 import FileViewerModal from "@/components/FileViewerModal";
 import Linkify from "@/components/Linkify";
@@ -136,9 +136,30 @@ export default function PenilaianPage() {
         timer: 2000,
         showConfirmButton: false
       });
+      window.dispatchEvent(new Event('refreshNotifs'));
       fetchData(); // Refresh data untuk melihat status terbaru
     } else {
       Swal.fire("Gagal", res.message || "Terjadi kesalahan sistem.", "error");
+    }
+  };
+
+  const handleToggleActive = async () => {
+    if (!data?.rpp || !data?.tugas) return;
+    if (data.rpp.is_active === false) {
+      Swal.fire(
+        "RPP Sedang Nonaktif",
+        "Penilaian otomatis nonaktif karena RPP terkait berstatus Nonaktif. Aktifkan RPP terlebih dahulu di Daftar RPP.",
+        "info"
+      );
+      return;
+    }
+
+    const res = await toggleActiveTugas(data.tugas.id, data.tugas.is_active !== false);
+    if (res.success) {
+      window.dispatchEvent(new Event('refreshNotifs'));
+      fetchData();
+    } else {
+      Swal.fire("Gagal", res.message || "Gagal mengubah status penilaian.", "error");
     }
   };
 
@@ -221,10 +242,47 @@ export default function PenilaianPage() {
         <div className="absolute top-0 right-0 w-64 h-64 bg-pink-50 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 opacity-60"></div>
         
         <div className="flex-1 relative z-10">
-          <div className="flex flex-wrap gap-2 mb-3">
+          <div className="flex flex-wrap items-center gap-2 mb-3">
              <span className="px-3 py-1 bg-rose-50 text-rose-700 text-xs font-bold rounded-lg border border-rose-100">{rpp.mapel?.nama}</span>
              <span className="px-3 py-1 bg-pink-50 text-pink-700 text-xs font-bold rounded-lg border border-pink-100">{rpp.kelas?.nama}</span>
+             {rpp.is_active === false ? (
+               <button
+                 type="button"
+                 onClick={handleToggleActive}
+                 className="px-3 py-1 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold rounded-lg border border-red-100 transition-colors"
+               >
+                 Nonaktif (RPP Nonaktif)
+               </button>
+             ) : tugas.is_active !== false ? (
+               <button
+                 type="button"
+                 onClick={handleToggleActive}
+                 className="px-3 py-1 bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-bold rounded-lg border border-blue-100 transition-colors"
+                 title="Klik untuk menonaktifkan penilaian & menyembunyikan tugas"
+               >
+                 Penilaian Aktif (Terlihat)
+               </button>
+             ) : (
+               <button
+                 type="button"
+                 onClick={handleToggleActive}
+                 className="px-3 py-1 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold rounded-lg border border-red-100 transition-colors"
+                 title="Klik untuk mengaktifkan kembali penilaian & tugas"
+               >
+                 Penilaian Nonaktif (Sembunyi)
+               </button>
+             )}
           </div>
+          {(rpp.is_active === false || tugas.is_active === false) && (
+            <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold flex items-center gap-2">
+              <AlertCircle size={16} className="shrink-0 text-amber-600" />
+              <span>
+                {rpp.is_active === false
+                  ? "RPP ini sedang Nonaktif, sehingga penilaian otomatis nonaktif, tugas disembunyikan dari siswa, dan nilai tidak dihitung di Leger."
+                  : "Penilaian ini sedang dinonaktifkan: tugas tidak ditampilkan ke siswa dan tidak dihitung dalam Leger Nilai."}
+              </span>
+            </div>
+          )}
           <h1 className="text-2xl md:text-3xl font-extrabold text-slate-800 tracking-tight mb-2">{tugas.judul}</h1>
           <p className="text-slate-600 font-medium mb-6 whitespace-pre-wrap">{tugas.deskripsi}</p>
           

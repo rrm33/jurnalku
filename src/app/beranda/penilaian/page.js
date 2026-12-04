@@ -2,10 +2,11 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { getDaftarPenilaian } from "@/actions/penilaian";
+import { getDaftarPenilaian, toggleActiveTugas } from "@/actions/penilaian";
 import { CheckSquare, Clock, BookOpen, ChevronRight, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import Countdown from "@/components/Countdown";
+import Swal from "sweetalert2";
 
 export default function DaftarPenilaianPage() {
   const router = useRouter();
@@ -26,6 +27,26 @@ export default function DaftarPenilaianPage() {
       setDataList(res.data);
     }
     setLoading(false);
+  };
+
+  const handleToggleActive = async (e, item) => {
+    e.stopPropagation();
+    if (!item.rpp_is_active) {
+      Swal.fire(
+        "RPP Sedang Nonaktif",
+        "Penilaian otomatis nonaktif karena RPP terkait berstatus Nonaktif. Aktifkan RPP terlebih dahulu di Daftar RPP.",
+        "info"
+      );
+      return;
+    }
+
+    const res = await toggleActiveTugas(item.tugas_id, item.tugas_is_active);
+    if (res.success) {
+      window.dispatchEvent(new Event('refreshNotifs'));
+      fetchData();
+    } else {
+      Swal.fire("Gagal", res.message || "Gagal mengubah status penilaian.", "error");
+    }
   };
 
   const getKelasColor = (nama) => {
@@ -114,14 +135,20 @@ export default function DaftarPenilaianPage() {
               const isComplete = item.totalDinilai >= item.totalMengerjakan && item.totalMengerjakan > 0;
               const progressPercent = item.totalMengerjakan > 0 ? Math.round((item.totalDinilai / item.totalMengerjakan) * 100) : 0;
               
-              // Tiga status warna: Belum ada = merah, Sedang proses = kuning/amber, Selesai semua = hijau
-              const statusColor = item.totalDinilai === 0 ? 'bg-rose-500' : isComplete ? 'bg-emerald-500' : 'bg-amber-500';
+              // Tiga status warna (atau abu-abu jika nonaktif): Belum ada = merah, Sedang proses = kuning/amber, Selesai semua = hijau
+              const statusColor = !item.is_penilaian_active
+                ? 'bg-slate-300'
+                : item.totalDinilai === 0
+                ? 'bg-rose-500'
+                : isComplete
+                ? 'bg-emerald-500'
+                : 'bg-amber-500';
               
               return (
               <div 
                 key={item.id} 
                 onClick={() => router.push(`/beranda/penilaian/${item.id}?source=penilaian`)}
-                className="bg-white border border-slate-200 rounded-2xl p-5 hover:border-pink-300 hover:shadow-md cursor-pointer transition-all group flex flex-col md:flex-row gap-6 md:items-center relative overflow-hidden"
+                className={`border border-slate-200 rounded-2xl p-5 hover:border-pink-300 hover:shadow-md cursor-pointer transition-all group flex flex-col md:flex-row gap-6 md:items-center relative overflow-hidden ${!item.is_penilaian_active ? 'bg-slate-50/70 opacity-75' : 'bg-white'}`}
               >
                 {/* Decoration */}
                 <div className={`absolute top-0 left-0 w-1.5 h-full ${statusColor}`}></div>
@@ -137,12 +164,40 @@ export default function DaftarPenilaianPage() {
                     <div className="flex items-center gap-2 mb-2 flex-wrap">
                       <span className="px-2.5 py-0.5 bg-rose-50 text-rose-700 text-[10px] font-bold rounded-md uppercase tracking-wider">{item.mapel_nama}</span>
                       <span className={`px-2.5 py-0.5 text-[10px] font-bold rounded-md uppercase tracking-wider border ${getKelasColor(item.kelas_nama)}`}>{item.kelas_nama}</span>
-                    {isComplete && (
-                      <span className="flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded-md uppercase tracking-wider border border-emerald-100">
-                        <CheckCircle2 size={12} /> Selesai Dinilai
-                      </span>
-                    )}
-                  </div>
+                      {!item.rpp_is_active ? (
+                        <button
+                          type="button"
+                          onClick={(e) => handleToggleActive(e, item)}
+                          className="px-2.5 py-0.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 text-[10px] font-bold border border-red-100 transition-colors"
+                          title="RPP sedang nonaktif sehingga penilaian ikut nonaktif"
+                        >
+                          Nonaktif (RPP Nonaktif)
+                        </button>
+                      ) : item.tugas_is_active ? (
+                        <button
+                          type="button"
+                          onClick={(e) => handleToggleActive(e, item)}
+                          className="px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-100 text-[10px] font-bold border border-blue-100 transition-colors"
+                          title="Klik untuk menonaktifkan penilaian & menyembunyikan tugas dari siswa serta leger"
+                        >
+                          Aktif (Terlihat)
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={(e) => handleToggleActive(e, item)}
+                          className="px-2.5 py-0.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 text-[10px] font-bold border border-red-100 transition-colors"
+                          title="Klik untuk mengaktifkan kembali penilaian & tugas"
+                        >
+                          Nonaktif (Sembunyi)
+                        </button>
+                      )}
+                      {isComplete && (
+                        <span className="flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded-md uppercase tracking-wider border border-emerald-100">
+                          <CheckCircle2 size={12} /> Selesai Dinilai
+                        </span>
+                      )}
+                    </div>
                   <h3 className="text-lg font-bold text-slate-800 group-hover:text-pink-600 transition-colors truncate">{item.tugas_judul}</h3>
                   <div className="flex items-center gap-2 mt-2 text-xs font-semibold text-slate-500">
                     <Clock size={14} className="text-slate-400" /> 

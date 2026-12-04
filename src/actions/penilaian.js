@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { cookies } from "next/headers";
-import { unstable_noStore as noStore } from "next/cache";
+import { revalidatePath, unstable_noStore as noStore } from "next/cache";
 
 export async function getDaftarPenilaian() {
   noStore();
@@ -52,11 +52,15 @@ export async function getDaftarPenilaian() {
       
       return {
         id: rpp.id,
+        tugas_id: tugas.id,
         tugas_judul: tugas.judul,
         mapel_nama: rpp.mapel?.nama,
         kelas_nama: rpp.kelas?.nama,
         pertemuan_ke: rpp.pertemuan_ke,
         deadline: tugas.deadline,
+        rpp_is_active: rpp.is_active !== false,
+        tugas_is_active: tugas.is_active !== false,
+        is_penilaian_active: rpp.is_active !== false && tugas.is_active !== false,
         totalSiswa,
         totalMengerjakan,
         totalDinilai
@@ -207,5 +211,53 @@ export async function simpanNilaiMasal(tugasId, dataNilai) {
   } catch (error) {
     console.error("Error simpanNilaiMasal:", error);
     return { success: false, message: "Gagal menyimpan penilaian." };
+  }
+}
+
+export async function toggleActiveTugas(tugasId, currentActiveStatus) {
+  try {
+    const cookieStore = await cookies();
+    const session = cookieStore.get('session');
+    if (!session) return { success: false, message: "Unauthorized" };
+
+    const parsed = JSON.parse(session.value);
+    if (parsed.role !== "guru" && parsed.role !== "admin") {
+      return { success: false, message: "Access Denied" };
+    }
+
+    const parsedTugasId = parseInt(tugasId);
+    const tugas = await prisma.tugas.findUnique({
+      where: { id: parsedTugasId },
+      include: { rpp: true }
+    });
+
+    if (!tugas) {
+      return { success: false, message: "Tugas tidak ditemukan." };
+    }
+
+    const nextActiveStatus = !currentActiveStatus;
+    if (nextActiveStatus && tugas.rpp?.is_active === false) {
+      return {
+        success: false,
+        message: "RPP untuk tugas ini sedang nonaktif. Aktifkan RPP terlebih dahulu di Daftar RPP."
+      };
+    }
+
+    await prisma.tugas.update({
+      where: { id: parsedTugasId },
+      data: { is_active: nextActiveStatus }
+    });
+
+    revalidatePath("/beranda", "layout");
+    revalidatePath("/beranda/penilaian");
+    revalidatePath(`/beranda/penilaian/${tugas.rpp_id}`);
+    revalidatePath("/beranda/rpp");
+    revalidatePath("/beranda/leger");
+    revalidatePath("/beranda-siswa", "layout");
+
+    return { success: true, is_active: nextActiveStatus };
+  } catch (error) {
+    console.error("Error toggleActiveTugas:", error);
+    return { success: false, message: "Gagal mengubah status penilaian." };
   }
 }

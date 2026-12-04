@@ -46,7 +46,8 @@ function RppFormContent() {
     deskripsi_tugas: "",
     deadline_tugas: "",
     existing_file_tugas: "",
-    gunakan_code_editor: false
+    gunakan_code_editor: false,
+    tugas_is_active: true
   });
 
   const fetchData = async () => {
@@ -77,7 +78,8 @@ function RppFormContent() {
           deskripsi_tugas: tugas ? tugas.deskripsi : "",
           deadline_tugas: tugas && tugas.deadline ? new Date(new Date(tugas.deadline).getTime() + (7 * 60 * 60 * 1000)).toISOString().slice(0, 16) : "",
           existing_file_tugas: tugas ? (tugas.file || "") : "",
-          gunakan_code_editor: tugas ? (tugas.gunakan_code_editor || false) : false
+          gunakan_code_editor: tugas ? (tugas.gunakan_code_editor || false) : false,
+          tugas_is_active: tugas ? (tugas.is_active !== false) : true
         });
       }
     } else {
@@ -211,6 +213,7 @@ function RppFormContent() {
       payload.append('deskripsi_tugas', formData.deskripsi_tugas);
       if (formData.deadline_tugas) payload.append('deadline_tugas', formData.deadline_tugas);
       payload.append('gunakan_code_editor', formData.gunakan_code_editor);
+      payload.append('tugas_is_active', formData.tugas_is_active);
       if (formData.existing_file_tugas) payload.append('existing_file_tugas', formData.existing_file_tugas);
       if (selectedFileTugas) payload.append('file_tugas', selectedFileTugas);
     }
@@ -498,10 +501,15 @@ function RppFormContent() {
                   )}
                 </div>
               </div>
-              <div>
+              <div className="flex flex-wrap gap-3">
                 <label className="flex items-center gap-2 cursor-pointer p-3 bg-emerald-50 border border-emerald-200 rounded-xl w-fit">
                   <input type="checkbox" checked={formData.gunakan_code_editor} onChange={e => setFormData({...formData, gunakan_code_editor: e.target.checked})} className="w-4 h-4 rounded border-emerald-300 text-emerald-500 focus:ring-emerald-500" />
                   <span className="font-bold text-emerald-800 text-sm">Gunakan Editor Kode (Flutter/Dart)</span>
+                </label>
+
+                <label className="flex items-center gap-2 cursor-pointer p-3 bg-blue-50 border border-blue-200 rounded-xl w-fit">
+                  <input type="checkbox" checked={formData.tugas_is_active} onChange={e => setFormData({...formData, tugas_is_active: e.target.checked})} className="w-4 h-4 rounded border-blue-300 text-blue-500 focus:ring-blue-500" />
+                  <span className="font-bold text-blue-800 text-sm">Aktifkan Penilaian & Tampilkan Tugas ke Siswa</span>
                 </label>
               </div>
             </div>

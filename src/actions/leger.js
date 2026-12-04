@@ -14,9 +14,9 @@ export async function getLegerOptions() {
     const parsed = JSON.parse(session.value);
     
     if (parsed.role === "guru" || parsed.role === "admin") {
-      // Dapatkan mapel dan kelas dari RPP yang diajar guru ini (atau semua RPP jika admin)
+      // Dapatkan mapel dan kelas dari RPP aktif yang diajar guru ini (atau semua RPP aktif jika admin)
       const rpps = await prisma.rpp.findMany({
-        where: parsed.role === "admin" ? {} : { guru_id: parsed.id },
+        where: parsed.role === "admin" ? { is_active: true } : { guru_id: parsed.id, is_active: true },
         select: {
           mapel: true,
           kelas: true
@@ -47,9 +47,9 @@ export async function getLegerOptions() {
        });
        if (!siswa) return { success: false, message: "Data siswa tidak ditemukan" };
        
-       // Untuk siswa, dapatkan RPP berdasarkan kelasnya
+       // Untuk siswa, dapatkan RPP aktif berdasarkan kelasnya
        const rpps = await prisma.rpp.findMany({
-        where: { kelas_id: siswa.kelas_id },
+        where: { kelas_id: siswa.kelas_id, is_active: true },
         select: { mapel: true }
       });
       const mapelMap = new Map();
@@ -98,7 +98,7 @@ export async function getLegerData(mapelId, kelasId) {
       include: { rpp: true },
       orderBy: { rpp: { pertemuan_ke: 'asc' } }
     });
-    const tugasList = tugasListDb.filter(t => t.rpp?.is_active !== false);
+    const tugasList = tugasListDb.filter(t => t.rpp?.is_active !== false && t.is_active !== false);
 
     // Ambil siswa di kelas
     const siswaDiKelas = await prisma.siswa.findMany({
@@ -107,9 +107,11 @@ export async function getLegerData(mapelId, kelasId) {
         pengumpulanTugas: {
           where: {
             tugas: {
+              is_active: true,
               rpp: {
                 mapel_id: pMapelId,
-                kelas_id: pKelasId
+                kelas_id: pKelasId,
+                is_active: true
               }
             }
           }

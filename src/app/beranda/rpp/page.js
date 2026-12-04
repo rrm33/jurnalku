@@ -102,7 +102,10 @@ export default function BerandaPage() {
 
   const handleToggleActive = async (id, currentActiveStatus) => {
     const res = await toggleActiveRpp(id, currentActiveStatus);
-    if (res.success) fetchData();
+    if (res.success) {
+      window.dispatchEvent(new Event('refreshNotifs'));
+      fetchData();
+    }
   };
 
   return (
@@ -232,6 +235,12 @@ export default function BerandaPage() {
                     <button onClick={(e) => { e.stopPropagation(); handleToggleActive(rpp.id, rpp.is_active); }} className="px-2.5 py-0.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 text-[11px] font-bold border border-red-100 flex items-center gap-1 transition-colors">
                       Nonaktif (Sembunyi)
                     </button>
+                  )}
+
+                  {rpp.tugas && rpp.tugas.length > 0 && rpp.is_active !== false && rpp.tugas[0].is_active === false && (
+                    <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[11px] font-bold border border-slate-200">
+                      Penilaian Nonaktif
+                    </span>
                   )}
                 </div>
                 <h3 className="text-lg font-bold text-slate-800 truncate">{rpp.judul}</h3>

@@ -71,6 +71,8 @@ export async function saveRpp(formDataPayload, guruId = 1) {
     const deskripsi_tugas = formDataPayload.get('deskripsi_tugas');
     const deadline_tugas = formDataPayload.get('deadline_tugas');
     const gunakan_code_editor = formDataPayload.get('gunakan_code_editor') === 'true';
+    const tugas_is_active_raw = formDataPayload.get('tugas_is_active');
+    const tugas_is_active = tugas_is_active_raw === null ? true : tugas_is_active_raw === 'true';
     
     // Handle File Tugas
     const fileTugasObj = formDataPayload.get('file_tugas');
@@ -110,7 +112,8 @@ export async function saveRpp(formDataPayload, guruId = 1) {
           deadline: deadline_tugas ? new Date(deadline_tugas + "+07:00") : null,
           file: fileTugasPath,
           poin_maks: 100,
-          gunakan_code_editor
+          gunakan_code_editor,
+          is_active: tugas_is_active
         };
 
         if (existingTugas) {
@@ -157,6 +160,7 @@ export async function saveRpp(formDataPayload, guruId = 1) {
               file: fileTugasPath,
               poin_maks: 100,
               gunakan_code_editor,
+              is_active: tugas_is_active,
               rpp_id: newRpp.id
             }
           });
@@ -201,7 +205,10 @@ export async function toggleActiveRpp(id, currentActiveStatus) {
       where: { id },
       data: { is_active: !currentActiveStatus }
     });
-    revalidatePath("/beranda");
+    revalidatePath("/beranda", "layout");
+    revalidatePath("/beranda/penilaian");
+    revalidatePath("/beranda/leger");
+    revalidatePath("/beranda-siswa", "layout");
     return { success: true };
   } catch (error) {
     return { success: false, message: error.message };
