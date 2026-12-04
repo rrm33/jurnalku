@@ -13,10 +13,10 @@ export async function getLegerOptions() {
 
     const parsed = JSON.parse(session.value);
     
-    if (parsed.role === "guru") {
-      // Dapatkan mapel dan kelas dari RPP yang diajar guru ini
+    if (parsed.role === "guru" || parsed.role === "admin") {
+      // Dapatkan mapel dan kelas dari RPP yang diajar guru ini (atau semua RPP jika admin)
       const rpps = await prisma.rpp.findMany({
-        where: { guru_id: parsed.id },
+        where: parsed.role === "admin" ? {} : { guru_id: parsed.id },
         select: {
           mapel: true,
           kelas: true
@@ -31,10 +31,13 @@ export async function getLegerOptions() {
         if (rpp.kelas) kelasMap.set(rpp.kelas.id, rpp.kelas);
       });
 
+      const mapels = Array.from(mapelMap.values()).sort((a, b) => a.nama.localeCompare(b.nama));
+      const kelasList = Array.from(kelasMap.values()).sort((a, b) => a.nama.localeCompare(b.nama));
+
       return { 
         success: true, 
-        mapels: Array.from(mapelMap.values()),
-        kelasList: Array.from(kelasMap.values())
+        mapels,
+        kelasList
       };
     } else if (parsed.role === "siswa") {
        // Dapatkan kelas_id dari data siswa
