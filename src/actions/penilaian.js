@@ -261,3 +261,52 @@ export async function toggleActiveTugas(tugasId, currentActiveStatus) {
     return { success: false, message: "Gagal mengubah status penilaian." };
   }
 }
+
+export async function updateDeadlineMasal(tugasIds, deadlineStr) {
+  try {
+    const cookieStore = await cookies();
+    const session = cookieStore.get('session');
+    if (!session) return { success: false, message: "Unauthorized" };
+
+    const parsed = JSON.parse(session.value);
+    if (parsed.role !== "guru" && parsed.role !== "admin") {
+      return { success: false, message: "Access Denied" };
+    }
+
+    const validIds = Array.isArray(tugasIds)
+      ? tugasIds.map((id) => parseInt(id)).filter((id) => !Number.isNaN(id))
+      : [];
+
+    if (validIds.length === 0) {
+      return { success: false, message: "Tidak ada tugas yang dipilih untuk diperbarui." };
+    }
+
+    let parsedDeadline = null;
+    if (deadlineStr && deadlineStr.trim() !== "") {
+      const d = new Date(deadlineStr + "+07:00");
+      if (Number.isNaN(d.getTime())) {
+        return { success: false, message: "Format tanggal deadline tidak valid." };
+      }
+      parsedDeadline = d;
+    }
+
+    const whereClause = {
+      id: { in: validIds },
+      ...(parsed.role === "admin" ? {} : { rpp: { guru_id: parsed.id } })
+    };
+
+    const result = await prisma.tugas.updateMany({
+      where: whereClause,
+      data: { deadline: parsedDeadline }
+    });
+
+    revalidatePath("/beranda/penilaian");
+    revalidatePath("/beranda/rpp");
+    revalidatePath("/beranda-siswa", "layout");
+
+    return { success: true, count: result.count };
+  } catch (error) {
+    console.error("Error updateDeadlineMasal:", error);
+    return { success: false, message: "Gagal memperbarui deadline tugas secara massal." };
+  }
+}

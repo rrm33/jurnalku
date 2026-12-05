@@ -7,7 +7,11 @@ export default function Countdown({ deadline, size = "normal" }) {
   const [isExpired, setIsExpired] = useState(false);
 
   useEffect(() => {
-    if (!deadline) return;
+    if (!deadline) {
+      setTimeLeft(null);
+      setIsExpired(false);
+      return;
+    }
 
     const calculateTimeLeft = () => {
       const difference = new Date(deadline).getTime() - new Date().getTime();
@@ -17,6 +21,7 @@ export default function Countdown({ deadline, size = "normal" }) {
         return { days: 0, hours: 0, minutes: 0, seconds: 0 };
       }
 
+      setIsExpired(false);
       return {
         days: Math.floor(difference / (1000 * 60 * 60 * 24)),
         hours: Math.floor((difference / (1000 * 60 * 60)) % 24),

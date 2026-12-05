@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { getDaftarPenilaian, toggleActiveTugas } from "@/actions/penilaian";
-import { CheckSquare, Clock, BookOpen, ChevronRight, CheckCircle2 } from "lucide-react";
+import { getDaftarPenilaian, toggleActiveTugas, updateDeadlineMasal } from "@/actions/penilaian";
+import { CheckSquare, Clock, ChevronRight, CheckCircle2, CalendarClock, X } from "lucide-react";
 import Link from "next/link";
 import Countdown from "@/components/Countdown";
 import Swal from "sweetalert2";
@@ -13,6 +13,10 @@ export default function DaftarPenilaianPage() {
   const [dataList, setDataList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedFilterKelas, setSelectedFilterKelas] = useState("");
+  const [showDeadlineModal, setShowDeadlineModal] = useState(false);
+  const [bulkDeadline, setBulkDeadline] = useState("");
+  const [clearDeadline, setClearDeadline] = useState(false);
+  const [updatingDeadline, setUpdatingDeadline] = useState(false);
 
   useEffect(() => {
     const saved = sessionStorage.getItem('penilaian_filter_kelas');
@@ -83,6 +87,58 @@ export default function DaftarPenilaianPage() {
     }) + ' WIB';
   };
 
+  const filteredDataList = dataList.filter(
+    (item) => selectedFilterKelas === "" || item.kelas_nama === selectedFilterKelas
+  );
+
+  const openDeadlineModal = () => {
+    const nowWib = new Date(Date.now() + 7 * 60 * 60 * 1000);
+    const defaultDate = nowWib.toISOString().slice(0, 10) + "T23:59";
+    setBulkDeadline(defaultDate);
+    setClearDeadline(false);
+    setShowDeadlineModal(true);
+  };
+
+  const handleBulkDeadlineSubmit = async (e) => {
+    e.preventDefault();
+    if (filteredDataList.length === 0) return;
+
+    if (!clearDeadline && !bulkDeadline) {
+      Swal.fire("Peringatan", "Pilih tanggal dan jam deadline terlebih dahulu.", "warning");
+      return;
+    }
+
+    const filterLabel = selectedFilterKelas === "" ? "Semua Kelas" : `Kelas ${selectedFilterKelas}`;
+    const deadlineLabel = clearDeadline
+      ? "Tanpa Batas Waktu (Dihapus)"
+      : formatDate(new Date(bulkDeadline + "+07:00"));
+
+    const confirm = await Swal.fire({
+      title: "Ubah Semua Deadline?",
+      html: `Tindakan ini akan mengubah tenggat waktu <b>${filteredDataList.length} tugas</b> (${filterLabel}) menjadi:<br/><b class="text-rose-600">${deadlineLabel}</b>`,
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonText: "Ya, Terapkan",
+      cancelButtonText: "Batal",
+      confirmButtonColor: "#e11d48"
+    });
+
+    if (!confirm.isConfirmed) return;
+
+    setUpdatingDeadline(true);
+    const tugasIds = filteredDataList.map((item) => item.tugas_id).filter(Boolean);
+    const res = await updateDeadlineMasal(tugasIds, clearDeadline ? null : bulkDeadline);
+    setUpdatingDeadline(false);
+
+    if (res.success) {
+      setShowDeadlineModal(false);
+      Swal.fire("Berhasil!", `Deadline ${res.count} tugas berhasil diperbarui.`, "success");
+      fetchData();
+    } else {
+      Swal.fire("Gagal", res.message || "Gagal memperbarui deadline.", "error");
+    }
+  };
+
   return (
     <div className="max-w-5xl mx-auto pb-16 animate-in fade-in zoom-in-95 duration-500">
       
@@ -92,22 +148,31 @@ export default function DaftarPenilaianPage() {
           <p className="text-slate-500 mt-1">Pilih tugas KBM yang ingin Anda nilai.</p>
         </div>
         
-        {/* Filter Kelas */}
+        {/* Filter Kelas & Aksi Massal */}
         {!loading && dataList.length > 0 && (
-          <div className="w-full md:w-auto">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
             <select 
               value={selectedFilterKelas}
               onChange={(e) => {
                  setSelectedFilterKelas(e.target.value);
                  sessionStorage.setItem('penilaian_filter_kelas', e.target.value);
               }}
-              className="w-full md:w-64 bg-white border border-slate-200 text-slate-700 px-4 py-2.5 rounded-xl font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-pink-100"
+              className="w-full sm:w-56 bg-white border border-slate-200 text-slate-700 px-4 py-2.5 rounded-xl font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-pink-100"
             >
               <option value="">Semua Kelas</option>
               {Array.from(new Set(dataList.map(item => item.kelas_nama))).sort().map(kelasNama => (
                 <option key={kelasNama} value={kelasNama}>{kelasNama}</option>
               ))}
             </select>
+            <button
+              type="button"
+              onClick={openDeadlineModal}
+              disabled={filteredDataList.length === 0}
+              className="flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white text-sm font-bold rounded-xl shadow-sm transition-colors whitespace-nowrap"
+            >
+              <CalendarClock size={16} />
+              Ubah Semua Deadline
+            </button>
           </div>
         )}
       </header>
@@ -129,9 +194,7 @@ export default function DaftarPenilaianPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          {dataList
-            .filter(item => selectedFilterKelas === "" || item.kelas_nama === selectedFilterKelas)
-            .map((item) => {
+          {filteredDataList.map((item) => {
               const isComplete = item.totalDinilai >= item.totalMengerjakan && item.totalMengerjakan > 0;
               const progressPercent = item.totalMengerjakan > 0 ? Math.round((item.totalDinilai / item.totalMengerjakan) * 100) : 0;
               
@@ -236,6 +299,88 @@ export default function DaftarPenilaianPage() {
               </div>
              );
           })}
+        </div>
+      )}
+
+      {/* Modal Ubah Semua Deadline */}
+      {showDeadlineModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in"
+          onClick={() => !updatingDeadline && setShowDeadlineModal(false)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center">
+                  <CalendarClock size={18} />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-800 text-base">Ubah Semua Deadline</h3>
+                  <p className="text-xs text-slate-500">
+                    Target: <span className="font-bold text-rose-600">{selectedFilterKelas === "" ? "Semua Kelas" : `Kelas ${selectedFilterKelas}`}</span> ({filteredDataList.length} tugas)
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={updatingDeadline}
+                onClick={() => setShowDeadlineModal(false)}
+                className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 transition-colors"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleBulkDeadlineSubmit} className="p-6 space-y-5">
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-2">
+                  Batas Waktu Pengumpulan Baru (WIB)
+                </label>
+                <input
+                  type="datetime-local"
+                  value={bulkDeadline}
+                  disabled={clearDeadline || updatingDeadline}
+                  onChange={(e) => setBulkDeadline(e.target.value)}
+                  required={!clearDeadline}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-rose-400 focus:ring-2 focus:ring-rose-100 transition-all font-medium text-slate-700 disabled:opacity-50"
+                />
+              </div>
+
+              <label className="flex items-center gap-2.5 cursor-pointer p-3 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100/70 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={clearDeadline}
+                  disabled={updatingDeadline}
+                  onChange={(e) => setClearDeadline(e.target.checked)}
+                  className="w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+                />
+                <span className="text-xs font-bold text-slate-700">
+                  Hapus batas waktu (tanpa deadline)
+                </span>
+              </label>
+
+              <div className="flex justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  disabled={updatingDeadline}
+                  onClick={() => setShowDeadlineModal(false)}
+                  className="px-4 py-2.5 rounded-xl font-bold text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={updatingDeadline}
+                  className="px-5 py-2.5 rounded-xl font-bold text-sm text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 transition-colors shadow-sm shadow-rose-200"
+                >
+                  {updatingDeadline ? "Menyimpan..." : "Terapkan Deadline"}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 
