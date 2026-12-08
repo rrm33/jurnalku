@@ -7,8 +7,6 @@ import Swal from "sweetalert2";
 import * as XLSX from "xlsx";
 import { calculateProfileCompletion, getProfileProgressColor } from "@/utils/profile";
 import { useSearchParams } from "next/navigation";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 
 const extractCoordinates = (alamatStr) => {
   if (!alamatStr) return null;
@@ -224,47 +222,12 @@ function SiswaContent() {
   };
 
   const exportToPDF = () => {
-    const doc = new jsPDF();
-    
-    // Title
-    let title = "Data Siswa";
-    let kelasNama = "Semua";
-    if (filterKelas) {
-      const kelas = kelasList.find(k => k.id.toString() === filterKelas.toString());
-      if (kelas) {
-        kelasNama = kelas.nama;
-        title += ` - Kelas ${kelas.nama}`;
-      }
-    }
-    
-    doc.setFontSize(16);
-    doc.text(title, 14, 22);
-    
-    const tableColumn = ["No", "NISN / NIS", "Nama Lengkap", "L/P", "Kelas", "No HP Siswa"];
-    const tableRows = [];
-
-    // Gunakan filteredData agar data yang diekspor sesuai dengan pencarian/filter kelas saat ini
-    filteredData.forEach((siswa, index) => {
-      const rowData = [
-        index + 1,
-        `${siswa.nisn}${siswa.nis ? ' / ' + siswa.nis : ''}`,
-        siswa.nama,
-        siswa.gender,
-        siswa.kelas?.nama || "-",
-        siswa.hp || "-"
-      ];
-      tableRows.push(rowData);
-    });
-
-    autoTable(doc, {
-      head: [tableColumn],
-      body: tableRows,
-      startY: 30,
-      styles: { fontSize: 10 },
-      headStyles: { fillColor: [225, 29, 72] } // Sesuai warna rose-600
-    });
-
-    doc.save(`Data_Siswa_${kelasNama}.pdf`);
+    const params = new URLSearchParams();
+    if (filterKelas) params.set("kelasId", filterKelas);
+    if (search.trim()) params.set("search", search.trim());
+    const qs = params.toString();
+    const url = `/api/siswa/pdf${qs ? `?${qs}` : ""}`;
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   const filteredData = dataList.filter(s => s.nama.toLowerCase().includes(search.toLowerCase()) || s.nisn.includes(search));

@@ -3,8 +3,6 @@
 import { useState, useEffect } from "react";
 import { getLegerOptions, getLegerData } from "@/actions/leger";
 import { ClipboardList, Printer } from "lucide-react";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 
 export default function LegerGuruPage() {
   const [mapels, setMapels] = useState([]);
@@ -64,133 +62,9 @@ export default function LegerGuruPage() {
 
   const handlePrintPDF = () => {
     if (!hasSearched || displayedSiswa.length === 0) return;
-
-    const mapelObj = mapels.find((m) => String(m.id) === String(selectedMapel));
-    const kelasObj = kelasList.find((k) => String(k.id) === String(selectedKelas));
-    const mapelNama = mapelObj?.nama || "Mapel";
-    const kelasNama = kelasObj?.nama || "Kelas";
-
-    const doc = new jsPDF({
-      orientation: "landscape",
-      unit: "mm",
-      format: "a4",
-    });
-
-    // Header Dokumen
-    doc.setFontSize(15);
-    doc.setFont("helvetica", "bold");
-    doc.text("LEGER NILAI SISWA", 14, 16);
-
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "normal");
-    doc.text(`Mata Pelajaran : ${mapelNama}`, 14, 23);
-    doc.text(`Kelas : ${kelasNama}`, 14, 28);
-
-    const tanggalCetak = new Date().toLocaleDateString("id-ID", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-    doc.text(`Urutan : ${isSortedByRank ? "Berdasarkan Peringkat" : "Berdasarkan Abjad"}`, 283, 23, { align: "right" });
-    doc.text(`Tanggal Cetak : ${tanggalCetak}`, 283, 28, { align: "right" });
-
-    // Susun Kolom & Baris Tabel
-    const headCols = [
-      "No",
-      "Nama Siswa",
-      ...tugasList.map((_, idx) => `T${idx + 1}`),
-      "Jumlah",
-      "Rata-rata",
-      "Profil",
-      "Peringkat",
-    ];
-
-    const bodyRows = displayedSiswa.map((siswa, idx) => [
-      idx + 1,
-      siswa.nama,
-      ...tugasList.map((tugas) => siswa.nilaiTugas[tugas.id] ?? 0),
-      siswa.jumlah,
-      siswa.rataRata,
-      `${Math.round(siswa.profile_completeness || 0)}%`,
-      siswa.peringkatKelas,
-    ]);
-
-    const tugasCount = tugasList.length;
-    const columnStyles = {
-      0: { halign: "center", cellWidth: 10 },
-      1: { halign: "left", cellWidth: "auto" },
-    };
-    for (let i = 0; i < tugasCount; i++) {
-      columnStyles[2 + i] = { halign: "center" };
-    }
-    columnStyles[2 + tugasCount] = { halign: "center", fontStyle: "bold" };
-    columnStyles[3 + tugasCount] = { halign: "center", fontStyle: "bold" };
-    columnStyles[4 + tugasCount] = { halign: "center" };
-    columnStyles[5 + tugasCount] = { halign: "center", fontStyle: "bold", textColor: [190, 18, 60] };
-
-    autoTable(doc, {
-      head: [headCols],
-      body: bodyRows,
-      startY: 33,
-      theme: "grid",
-      styles: {
-        fontSize: tugasCount > 10 ? 7.5 : 8.5,
-        cellPadding: 2,
-        valign: "middle",
-      },
-      headStyles: {
-        fillColor: [225, 29, 72],
-        textColor: [255, 255, 255],
-        fontStyle: "bold",
-        halign: "center",
-      },
-      alternateRowStyles: {
-        fillColor: [248, 250, 252],
-      },
-      columnStyles,
-      didParseCell: (data) => {
-        if (data.section === "body") {
-          const colIdx = data.column.index;
-          // Warnai merah angka 0 pada kolom tugas, jumlah, dan rata-rata
-          if (colIdx >= 2 && colIdx <= 3 + tugasCount) {
-            if (Number(data.cell.raw) === 0) {
-              data.cell.styles.textColor = [220, 38, 38];
-              data.cell.styles.fontStyle = "bold";
-            }
-          }
-        }
-      },
-    });
-
-    // Keterangan Kode Tugas di bagian bawah tabel
-    if (tugasList.length > 0) {
-      let finalY = (doc.lastAutoTable?.finalY || 33) + 7;
-      const pageHeight = doc.internal.pageSize.getHeight();
-      if (finalY > pageHeight - 20) {
-        doc.addPage();
-        finalY = 16;
-      }
-
-      doc.setFontSize(8.5);
-      doc.setFont("helvetica", "bold");
-      doc.text("Keterangan Tugas:", 14, finalY);
-      doc.setFont("helvetica", "normal");
-
-      let curY = finalY + 4.5;
-      tugasList.forEach((tugas, idx) => {
-        if (curY > pageHeight - 10) {
-          doc.addPage();
-          curY = 16;
-        }
-        const pertLabel = tugas.rpp?.pertemuan_ke ? ` (Pert. ${tugas.rpp.pertemuan_ke})` : "";
-        doc.text(`T${idx + 1}: ${tugas.judul || "-"}${pertLabel}`, 14, curY);
-        curY += 4;
-      });
-    }
-
-    const safeMapel = mapelNama.replace(/[^a-zA-Z0-9]+/g, "_");
-    const safeKelas = kelasNama.replace(/[^a-zA-Z0-9]+/g, "_");
-    doc.save(`Leger_Nilai_${safeMapel}_${safeKelas}.pdf`);
+    const sortParam = isSortedByRank ? "rank" : "abjad";
+    const url = `/api/leger/pdf?mapelId=${encodeURIComponent(selectedMapel)}&kelasId=${encodeURIComponent(selectedKelas)}&sort=${sortParam}`;
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   return (

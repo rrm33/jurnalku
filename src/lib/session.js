@@ -1,0 +1,16 @@
+import { cookies } from "next/headers";
+
+export async function getSessionFromCookies() {
+  const cookieStore = await cookies();
+  const sessionCookie = cookieStore.get("session");
+  if (!sessionCookie?.value) return null;
+  try {
+    return JSON.parse(decodeURIComponent(sessionCookie.value));
+  } catch {
+    try {
+      return JSON.parse(sessionCookie.value);
+    } catch {
+      return null;
+    }
+  }
+}
