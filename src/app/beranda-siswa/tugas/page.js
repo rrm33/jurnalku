@@ -40,7 +40,7 @@ export default function KbmSiswaPage() {
     <div className="max-w-4xl mx-auto pb-24 animate-in fade-in zoom-in-95 duration-500">
       <div className="mb-6 px-2">
         <h1 className="text-2xl md:text-3xl font-black text-slate-800 tracking-tight flex items-center gap-2">
-          <ClipboardList size={28} className="text-emerald-500" /> Jurnal KBM
+          <ClipboardList size={28} className="text-emerald-500" /> Materi
         </h1>
         <p className="text-slate-500 text-sm mt-1 font-medium">Lihat materi terbaru dan kerjakan tugas yang diberikan guru.</p>
       </div>
@@ -60,7 +60,7 @@ export default function KbmSiswaPage() {
           <div className="w-20 h-20 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-inner">
             <BookOpen size={36} />
           </div>
-          <h2 className="text-xl font-bold text-slate-800 mb-2">Belum Ada KBM</h2>
+          <h2 className="text-xl font-bold text-slate-800 mb-2">Belum Ada Materi</h2>
           <p className="text-slate-500 text-sm max-w-sm mx-auto leading-relaxed">
             Wah, sepertinya belum ada tugas atau materi baru untukmu. Istirahat sejenak!
           </p>

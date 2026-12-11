@@ -39,7 +39,7 @@ export default async function BerandaSiswa() {
               Hai, {parsed.nama.split(' ')[0]}!
             </h1>
             <p className="text-emerald-50 font-medium text-sm md:text-base opacity-90 leading-relaxed max-w-lg">
-              Semangat belajar hari ini! Pantau KBM dan kerjakan tugasmu agar prestasimu terus meningkat.
+              Semangat belajar hari ini! Pantau Materi dan kerjakan tugasmu agar prestasimu terus meningkat.
             </p>
           </div>
 
@@ -92,7 +92,7 @@ export default async function BerandaSiswa() {
           </div>
           <div>
             <p className="text-4xl font-black text-slate-800 mb-1">{stats.totalKbm}</p>
-            <h3 className="font-bold text-slate-500 text-xs md:text-sm">Total Kegiatan KBM</h3>
+            <h3 className="font-bold text-slate-500 text-xs md:text-sm">Total Materi</h3>
           </div>
         </div>
 

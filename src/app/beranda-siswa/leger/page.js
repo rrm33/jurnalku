@@ -118,8 +118,8 @@ export default function LegerSiswaPage() {
                 <th className="px-4 py-3 font-bold whitespace-nowrap">No</th>
                 <th className="px-4 py-3 font-bold whitespace-nowrap min-w-[150px]">Nama Siswa</th>
                 {tugasList.map((tugas, idx) => (
-                  <th key={tugas.id} className="px-4 py-3 font-bold text-center whitespace-nowrap">
-                    T{idx + 1}
+                  <th key={tugas.id} title={tugas.judul} className="px-4 py-3 font-bold text-center whitespace-nowrap">
+                    T{idx + 1}{tugas.rpp?.pertemuan_ke ? `(P${tugas.rpp.pertemuan_ke})` : ""}
                   </th>
                 ))}
                 <th className="px-4 py-3 font-bold text-center whitespace-nowrap">Jumlah</th>

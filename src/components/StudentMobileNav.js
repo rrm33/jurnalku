@@ -53,7 +53,7 @@ export default function StudentMobileNav({ newTugasCount, ajuanStatus, onLogout 
                 </span>
               )}
             </div>
-            <span className={`text-[10px] mt-1 ${getLabelClass("/beranda-siswa/tugas")}`}>KBM</span>
+            <span className={`text-[10px] mt-1 ${getLabelClass("/beranda-siswa/tugas")}`}>Materi</span>
             {isActive("/beranda-siswa/tugas") && <span className="absolute -top-2 w-8 h-1 bg-emerald-500 rounded-b-full"></span>}
           </button>
           

@@ -127,7 +127,7 @@ export default function TugasDetailPage() {
         <div className="bg-red-50 border border-red-200 rounded-3xl p-8 text-center text-red-600">
           <AlertCircle size={48} className="mx-auto mb-4" />
           <h2 className="text-xl font-bold mb-2">Data Tidak Ditemukan</h2>
-          <p className="text-sm font-medium">KBM ini mungkin sudah dihapus atau Anda tidak memiliki akses.</p>
+          <p className="text-sm font-medium">Materi ini mungkin sudah dihapus atau Anda tidak memiliki akses.</p>
           <button onClick={() => router.back()} className="mt-6 px-6 py-2 bg-white rounded-lg shadow-sm font-bold border border-red-200">Kembali</button>
         </div>
       </div>
@@ -150,7 +150,7 @@ export default function TugasDetailPage() {
         onClick={() => router.push('/beranda-siswa/tugas')}
         className="flex items-center gap-2 text-slate-500 hover:text-emerald-600 font-bold mb-6 transition-colors"
       >
-        <ArrowLeft size={20} /> Kembali ke Daftar KBM
+        <ArrowLeft size={20} /> Kembali ke Daftar Materi
       </button>
 
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden mb-6">

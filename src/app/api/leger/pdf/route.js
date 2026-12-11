@@ -91,7 +91,7 @@ export async function GET(request) {
     const headCols = [
       "No",
       "Nama Siswa",
-      ...tugasList.map((_, idx) => `T${idx + 1}`),
+      ...tugasList.map((tugas, idx) => `T${idx + 1}${tugas.rpp?.pertemuan_ke ? `(P${tugas.rpp.pertemuan_ke})` : ""}`),
       "Jumlah",
       "Rata-rata",
       "Profil",
