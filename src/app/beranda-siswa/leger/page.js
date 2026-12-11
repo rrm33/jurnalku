@@ -118,8 +118,14 @@ export default function LegerSiswaPage() {
                 <th className="px-4 py-3 font-bold whitespace-nowrap">No</th>
                 <th className="px-4 py-3 font-bold whitespace-nowrap min-w-[150px]">Nama Siswa</th>
                 {tugasList.map((tugas, idx) => (
-                  <th key={tugas.id} title={tugas.judul} className="px-4 py-3 font-bold text-center whitespace-nowrap">
-                    T{idx + 1}{tugas.rpp?.pertemuan_ke ? `(P${tugas.rpp.pertemuan_ke})` : ""}
+                  <th key={tugas.id} title={tugas.judul} className="px-2.5 py-3 font-bold text-center whitespace-nowrap leading-tight">
+                    T{idx + 1}
+                    {tugas.rpp?.pertemuan_ke && (
+                      <>
+                        <br />
+                        <span className="text-[10px] font-semibold text-slate-400">(P{tugas.rpp.pertemuan_ke})</span>
+                      </>
+                    )}
                   </th>
                 ))}
                 <th className="px-4 py-3 font-bold text-center whitespace-nowrap">Jumlah</th>
@@ -139,7 +145,7 @@ export default function LegerSiswaPage() {
                       {isMe && <span className="ml-2 text-[10px] bg-emerald-500 text-white px-2 py-0.5 rounded-full uppercase">Saya</span>}
                     </td>
                     {tugasList.map(tugas => (
-                      <td key={tugas.id} className={`px-4 py-3 text-center ${siswa.nilaiTugas[tugas.id] === 0 || siswa.nilaiTugas[tugas.id] === "0" ? 'text-red-600 font-bold' : (isMe ? 'font-bold text-emerald-700' : '')}`}>
+                      <td key={tugas.id} className={`px-2.5 py-3 text-center ${siswa.nilaiTugas[tugas.id] === 0 || siswa.nilaiTugas[tugas.id] === "0" ? 'text-red-600 font-bold' : (isMe ? 'font-bold text-emerald-700' : '')}`}>
                         {siswa.nilaiTugas[tugas.id]}
                       </td>
                     ))}
