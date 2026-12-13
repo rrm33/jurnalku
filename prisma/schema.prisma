@@ -14,6 +14,7 @@ model Guru {
   id       Int      @id @default(autoincrement())
   nip      String   @unique
   nama     String
+  gender   String?
   email    String?  @unique
   hp       String?
   nik      String?

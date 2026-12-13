@@ -21,6 +21,7 @@ export default function MasterUserPage() {
     id: null,
     nip: "",
     nama: "",
+    gender: "",
     email: "",
     hp: "",
     role: "guru",
@@ -52,6 +53,7 @@ export default function MasterUserPage() {
       id: null,
       nip: "",
       nama: "",
+      gender: "",
       email: "",
       hp: "",
       role: "guru",
@@ -65,6 +67,7 @@ export default function MasterUserPage() {
       id: user.id,
       nip: user.nip || "",
       nama: user.nama || "",
+      gender: user.gender || "",
       email: user.email || "",
       hp: user.hp || "",
       role: user.role || "guru",
@@ -81,6 +84,7 @@ export default function MasterUserPage() {
     if (formData.id) payload.append("id", formData.id);
     payload.append("nip", formData.nip);
     payload.append("nama", formData.nama);
+    payload.append("gender", formData.gender);
     payload.append("email", formData.email);
     payload.append("hp", formData.hp);
     payload.append("role", formData.role);
@@ -286,7 +290,9 @@ export default function MasterUserPage() {
                           </div>
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-slate-800 text-sm">{user.nama}</span>
+                              <span className="font-bold text-slate-800 text-sm">
+                                {user.gender === "L" ? "Pak " : user.gender === "P" ? "Bu " : ""}{user.nama}
+                              </span>
                               {isMe && (
                                 <span className="bg-emerald-50 text-emerald-600 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-200">
                                   Akun Anda
@@ -438,6 +444,48 @@ export default function MasterUserPage() {
                       <X size={15} />
                     </button>
                   )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                  Jenis Kelamin (Sapaan Pak / Bu)
+                </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label
+                    className={`flex items-center justify-center gap-2 p-2.5 rounded-xl border cursor-pointer text-xs transition-all ${
+                      formData.gender === "L"
+                        ? "bg-rose-50 border-rose-300 text-rose-800 font-bold"
+                        : "border-slate-200 hover:bg-slate-50 text-slate-600"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="gender"
+                      value="L"
+                      checked={formData.gender === "L"}
+                      onChange={() => setFormData({ ...formData, gender: "L" })}
+                      className="hidden"
+                    />
+                    Laki-laki (Pak)
+                  </label>
+                  <label
+                    className={`flex items-center justify-center gap-2 p-2.5 rounded-xl border cursor-pointer text-xs transition-all ${
+                      formData.gender === "P"
+                        ? "bg-rose-50 border-rose-300 text-rose-800 font-bold"
+                        : "border-slate-200 hover:bg-slate-50 text-slate-600"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="gender"
+                      value="P"
+                      checked={formData.gender === "P"}
+                      onChange={() => setFormData({ ...formData, gender: "P" })}
+                      className="hidden"
+                    />
+                    Perempuan (Bu)
+                  </label>
                 </div>
               </div>
 

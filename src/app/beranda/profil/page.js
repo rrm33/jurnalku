@@ -14,6 +14,7 @@ export default function ProfilPage() {
   const [formData, setFormData] = useState({
     nip: "",
     nama: "",
+    gender: "",
     email: "",
     hp: "",
     nik: "",
@@ -29,6 +30,7 @@ export default function ProfilPage() {
       setFormData({
         nip: data.nip || "",
         nama: data.nama || "",
+        gender: data.gender || "",
         email: data.email || "",
         hp: data.hp || "",
         nik: data.nik || "",
@@ -61,6 +63,7 @@ export default function ProfilPage() {
     const submission = new FormData();
     submission.append("nip", formData.nip);
     submission.append("nama", formData.nama);
+    submission.append("gender", formData.gender);
     submission.append("email", formData.email);
     submission.append("hp", formData.hp);
     submission.append("nik", formData.nik);
@@ -173,6 +176,45 @@ export default function ProfilPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
+                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Jenis Kelamin (Sapaan Pak / Bu)</label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label
+                    className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border cursor-pointer text-sm transition-all ${
+                      formData.gender === "L"
+                        ? "bg-rose-50 border-rose-400 text-rose-700 font-bold"
+                        : "border-slate-200 hover:bg-slate-50 text-slate-600 font-medium"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="gender"
+                      value="L"
+                      checked={formData.gender === "L"}
+                      onChange={() => setFormData({ ...formData, gender: "L" })}
+                      className="hidden"
+                    />
+                    Laki-laki (Pak)
+                  </label>
+                  <label
+                    className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border cursor-pointer text-sm transition-all ${
+                      formData.gender === "P"
+                        ? "bg-rose-50 border-rose-400 text-rose-700 font-bold"
+                        : "border-slate-200 hover:bg-slate-50 text-slate-600 font-medium"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="gender"
+                      value="P"
+                      checked={formData.gender === "P"}
+                      onChange={() => setFormData({ ...formData, gender: "P" })}
+                      className="hidden"
+                    />
+                    Perempuan (Bu)
+                  </label>
+                </div>
+              </div>
+              <div>
                 <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-2"><Mail size={14} /> Email</label>
                 <div className="relative">
                   <input 
@@ -212,9 +254,6 @@ export default function ProfilPage() {
                   )}
                 </div>
               </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-2"><CreditCard size={14} /> NIK KTP</label>
                 <div className="relative">
@@ -235,25 +274,26 @@ export default function ProfilPage() {
                   )}
                 </div>
               </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-2"><CreditCard size={14} /> No. Kartu Keluarga</label>
-                <div className="relative">
-                  <input 
-                    type="text" 
-                    value={formData.kk} onChange={e => setFormData({...formData, kk: e.target.value})}
-                    className="w-full px-4 py-2.5 pr-10 border border-slate-200 rounded-xl outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100 transition-all font-medium text-slate-800"
-                  />
-                  {formData.kk && (
-                    <button
-                      type="button"
-                      onClick={() => setFormData({...formData, kk: ""})}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1"
-                      title="Bersihkan"
-                    >
-                      <X size={15} />
-                    </button>
-                  )}
-                </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-2"><CreditCard size={14} /> No. Kartu Keluarga</label>
+              <div className="relative">
+                <input 
+                  type="text" 
+                  value={formData.kk} onChange={e => setFormData({...formData, kk: e.target.value})}
+                  className="w-full px-4 py-2.5 pr-10 border border-slate-200 rounded-xl outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100 transition-all font-medium text-slate-800"
+                />
+                {formData.kk && (
+                  <button
+                    type="button"
+                    onClick={() => setFormData({...formData, kk: ""})}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1"
+                    title="Bersihkan"
+                  >
+                    <X size={15} />
+                  </button>
+                )}
               </div>
             </div>
 

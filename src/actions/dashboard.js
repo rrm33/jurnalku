@@ -2,10 +2,21 @@
 
 import { prisma } from "@/lib/prisma";
 import { unstable_noStore as noStore } from "next/cache";
+import { getSessionClient } from "@/actions/auth";
+import { isStaffSession } from "@/lib/session";
 
 export async function getDashboardStats() {
   noStore();
   try {
+    const session = await getSessionClient();
+    let currentUser = null;
+    if (isStaffSession(session)) {
+      currentUser = await prisma.guru.findUnique({
+        where: { id: parseInt(session.id) },
+        select: { nama: true, gender: true, role: true }
+      });
+    }
+
     const totalSiswa = await prisma.siswa.count();
     const totalKelas = await prisma.kelas.count();
     const totalMapel = await prisma.mapel.count();
@@ -86,6 +97,7 @@ export async function getDashboardStats() {
     return {
       success: true,
       data: {
+        currentUser,
         totalSiswa,
         totalKelas,
         totalMapel,

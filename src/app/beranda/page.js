@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { getDashboardStats } from "@/actions/dashboard";
+import { formatSapaanGuru } from "@/utils/greeting";
 import { 
   Users, BookOpen, Layers, FileText, TrendingUp 
 } from "lucide-react";
@@ -46,7 +47,12 @@ export default function DashboardBeranda() {
           <TrendingUp className="text-emerald-500" size={32} />
           Dashboard Utama
         </h1>
-        <p className="text-slate-500 mt-2 text-lg">Ringkasan statistik data aplikasi Jurnal Mengajar Anda.</p>
+        {stats.currentUser?.nama && (
+          <p className="text-slate-700 font-bold text-lg md:text-xl mt-2">
+            Selamat Datang, {formatSapaanGuru(stats.currentUser.nama, stats.currentUser.gender)}!
+          </p>
+        )}
+        <p className="text-slate-500 mt-1 text-base md:text-lg">Ringkasan statistik data aplikasi Jurnal Mengajar Anda.</p>
       </div>
 
       {/* Summary Cards */}

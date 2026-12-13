@@ -18,6 +18,7 @@ export async function getAllUsers() {
         id: true,
         nip: true,
         nama: true,
+        gender: true,
         email: true,
         hp: true,
         foto: true,
@@ -47,6 +48,8 @@ export async function saveUser(formDataPayload) {
     const id = formDataPayload.get("id");
     const nip = formDataPayload.get("nip")?.trim();
     const nama = formDataPayload.get("nama")?.trim();
+    const rawGender = formDataPayload.get("gender")?.trim();
+    const gender = ["L", "P"].includes(rawGender) ? rawGender : null;
     const email = formDataPayload.get("email")?.trim() || null;
     const hp = formDataPayload.get("hp")?.trim() || null;
     const rawRole = formDataPayload.get("role")?.trim() || "guru";
@@ -71,6 +74,7 @@ export async function saveUser(formDataPayload) {
       const updateData = {
         nip,
         nama,
+        gender,
         email,
         hp,
         role,
@@ -93,6 +97,7 @@ export async function saveUser(formDataPayload) {
         data: {
           nip,
           nama,
+          gender,
           email,
           hp,
           role,

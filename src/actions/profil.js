@@ -42,6 +42,8 @@ export async function updateProfilGuru(formDataPayload, guruId = null) {
 
     const nip = formDataPayload.get('nip');
     const nama = formDataPayload.get('nama');
+    const rawGender = formDataPayload.get('gender')?.trim();
+    const gender = ["L", "P"].includes(rawGender) ? rawGender : null;
     const email = formDataPayload.get('email');
     const hp = formDataPayload.get('hp');
     const nik = formDataPayload.get('nik');
@@ -67,6 +69,7 @@ export async function updateProfilGuru(formDataPayload, guruId = null) {
       data: {
         nip,
         nama,
+        gender,
         email: email || null,
         hp: hp || null,
         nik: nik || null,
@@ -83,7 +86,7 @@ export async function updateProfilGuru(formDataPayload, guruId = null) {
       if (sess) {
         cookieStore.set(
           'session',
-          JSON.stringify({ ...sess, nama: updated.nama, foto: updated.foto }),
+          JSON.stringify({ ...sess, nama: updated.nama, gender: updated.gender || null, foto: updated.foto }),
           {
             httpOnly: true,
             maxAge: 30 * 24 * 60 * 60,
@@ -98,6 +101,8 @@ export async function updateProfilGuru(formDataPayload, guruId = null) {
 
     revalidatePath("/beranda/profil");
     revalidatePath("/beranda");
+    revalidatePath("/beranda-bk/profil");
+    revalidatePath("/beranda-bk");
     return { success: true, foto: fotoPath, nama: updated.nama };
   } catch (error) {
     console.error("Error updateProfilGuru:", error);

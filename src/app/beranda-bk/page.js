@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { getDashboardStats } from "@/actions/dashboard";
 import { getSessionClient } from "@/actions/auth";
+import { formatSapaanGuru } from "@/utils/greeting";
 import {
   Users, BookOpen, Layers, HeartHandshake, Map, ClipboardList, Megaphone
 } from "lucide-react";
@@ -14,13 +15,16 @@ import {
 export default function DashboardBkPage() {
   const router = useRouter();
   const [stats, setStats] = useState(null);
-  const [userName, setUserName] = useState("");
+  const [userInfo, setUserInfo] = useState({ nama: "", gender: null });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function load() {
       const [sess, res] = await Promise.all([getSessionClient(), getDashboardStats()]);
-      if (sess?.nama) setUserName(sess.nama);
+      const staff = res.success && res.data?.currentUser ? res.data.currentUser : sess;
+      if (staff?.nama) {
+        setUserInfo({ nama: staff.nama, gender: staff.gender || null });
+      }
       if (res.success) setStats(res.data);
       setLoading(false);
     }
@@ -45,7 +49,7 @@ export default function DashboardBkPage() {
           <HeartHandshake size={14} /> Portal Layanan Bimbingan Konseling
         </div>
         <h1 className="text-2xl md:text-3xl font-black tracking-tight">
-          Selamat Datang{userName ? `, ${userName}` : ""}!
+          Selamat Datang{userInfo.nama ? `, ${formatSapaanGuru(userInfo.nama, userInfo.gender)}` : ""}!
         </h1>
         <p className="text-teal-50 mt-1.5 text-sm md:text-base max-w-2xl">
           Pantau data siswa, peta lokasi tempat tinggal, leger nilai, serta sampaikan pesan atau broadcast ke seluruh siswa dari satu tempat.
