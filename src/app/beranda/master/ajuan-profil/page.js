@@ -1,11 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { getAllAjuanSiswa, approveAjuan, rejectAjuan, cancelApproveAjuan } from "@/actions/ajuan";
+import { getSessionClient } from "@/actions/auth";
 import Swal from "sweetalert2";
 import { CheckCircle, XCircle, Clock, User, Eye, AlertCircle, RotateCcw } from "lucide-react";
 
 export default function AjuanProfilPage() {
+  const router = useRouter();
   const [studentList, setStudentList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedStudent, setSelectedStudent] = useState(null);
@@ -13,6 +16,20 @@ export default function AjuanProfilPage() {
 
   const fetchAjuan = async () => {
     setLoading(true);
+    const sess = await getSessionClient();
+    const isAdmin = sess && (sess.role === "admin" || sess.id === 1);
+    if (!isAdmin) {
+      Swal.fire({
+        title: "Akses Ditolak",
+        text: "Halaman Ajuan Profil hanya dapat diakses oleh Administrator.",
+        icon: "error",
+        confirmButtonColor: "#e11d48",
+        confirmButtonText: "Kembali ke Beranda"
+      }).then(() => {
+        router.replace("/beranda");
+      });
+      return;
+    }
     const data = await getAllAjuanSiswa();
     setStudentList(data || []);
     setLoading(false);

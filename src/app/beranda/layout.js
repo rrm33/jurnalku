@@ -172,16 +172,18 @@ export default function BerandaLayout({ children }) {
             </button>
           )}
           
-          <button onClick={() => handleNavigation("/beranda/master/ajuan-profil")} className={`${getMenuClass("/beranda/master/ajuan-profil")} justify-between`}>
-            <div className="flex items-center gap-3">
-              <ClipboardList size={18} /> Ajuan Profil
-            </div>
-            {notifications.ajuan > 0 && (
-              <span className="bg-red-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-sm">
-                {notifications.ajuan}
-              </span>
-            )}
-          </button>
+          {isAdmin && (
+            <button onClick={() => handleNavigation("/beranda/master/ajuan-profil")} className={`${getMenuClass("/beranda/master/ajuan-profil")} justify-between`}>
+              <div className="flex items-center gap-3">
+                <ClipboardList size={18} /> Ajuan Profil
+              </div>
+              {notifications.ajuan > 0 && (
+                <span className="bg-red-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-sm">
+                  {notifications.ajuan}
+                </span>
+              )}
+            </button>
+          )}
           
           <button onClick={() => handleNavigation("/beranda/maps")} className={getMenuClass("/beranda/maps")}>
             <Map size={18} /> Maps Siswa

@@ -75,7 +75,7 @@ export default function TeacherMobileNav({ notifications, currentUser, onLogout 
           <button onClick={() => setIsMoreOpen(true)} className="group flex flex-col items-center justify-center w-1/5 py-1 relative">
             <div className="relative">
               <Menu size={22} className="text-slate-400 group-hover:text-rose-400 transition-colors" />
-              {notifications?.ajuan > 0 && (
+              {isAdmin && notifications?.ajuan > 0 && (
                 <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
               )}
             </div>
@@ -116,23 +116,25 @@ export default function TeacherMobileNav({ notifications, currentUser, onLogout 
                 </button>
               )}
 
-              <button onClick={() => handleNav("/beranda/master/ajuan-profil")} className="w-full flex items-center gap-4 px-4 py-3 bg-slate-50 hover:bg-rose-50 rounded-2xl transition-colors text-left">
-                <div className="relative w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center text-rose-500">
-                  <ClipboardList size={18} />
+              {isAdmin && (
+                <button onClick={() => handleNav("/beranda/master/ajuan-profil")} className="w-full flex items-center gap-4 px-4 py-3 bg-slate-50 hover:bg-rose-50 rounded-2xl transition-colors text-left">
+                  <div className="relative w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center text-rose-500">
+                    <ClipboardList size={18} />
+                    {notifications?.ajuan > 0 && (
+                      <span className="absolute -top-1 -right-1 bg-red-500 w-3 h-3 rounded-full border-2 border-white"></span>
+                    )}
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="font-bold text-slate-700 text-sm">Ajuan Profil</h3>
+                    <p className="text-xs text-slate-500">Perubahan data siswa</p>
+                  </div>
                   {notifications?.ajuan > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-red-500 w-3 h-3 rounded-full border-2 border-white"></span>
+                    <span className="bg-red-50 text-red-600 text-xs font-bold px-2 py-1 rounded-lg">
+                      {notifications.ajuan} Baru
+                    </span>
                   )}
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-bold text-slate-700 text-sm">Ajuan Profil</h3>
-                  <p className="text-xs text-slate-500">Perubahan data siswa</p>
-                </div>
-                {notifications?.ajuan > 0 && (
-                  <span className="bg-red-50 text-red-600 text-xs font-bold px-2 py-1 rounded-lg">
-                    {notifications.ajuan} Baru
-                  </span>
-                )}
-              </button>
+                </button>
+              )}
 
               <button onClick={() => handleNav("/beranda/maps")} className="w-full flex items-center gap-4 px-4 py-3 bg-slate-50 hover:bg-rose-50 rounded-2xl transition-colors text-left">
                 <div className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center text-rose-500">

@@ -2,9 +2,16 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { getSessionFromCookies, isAdminSession } from "@/lib/session";
+
+async function checkAdmin() {
+  const session = await getSessionFromCookies();
+  return isAdminSession(session);
+}
 
 export async function getAjuanMenunggu() {
   try {
+    if (!(await checkAdmin())) return [];
     return await prisma.ajuanProfilSiswa.findMany({
       where: { status: "MENUNGGU" },
       include: {
@@ -22,6 +29,7 @@ export async function getAjuanMenunggu() {
 
 export async function getAllAjuanSiswa() {
   try {
+    if (!(await checkAdmin())) return [];
     // Ambil langsung dari tabel ajuan agar pasti dapat datanya
     const ajuans = await prisma.ajuanProfilSiswa.findMany({
       include: {
@@ -102,6 +110,9 @@ function formatForPrismaUpdate(key, val) {
 
 export async function approveAjuan(ajuanId) {
   try {
+    if (!(await checkAdmin())) {
+      return { success: false, message: "Akses ditolak: Hanya Administrator yang dapat menyetujui ajuan profil." };
+    }
     const ajuan = await prisma.ajuanProfilSiswa.findUnique({ where: { id: ajuanId } });
     if (!ajuan) throw new Error("Ajuan tidak ditemukan.");
     if (ajuan.status !== "MENUNGGU") throw new Error("Ajuan ini sudah diproses sebelumnya.");
@@ -161,6 +172,9 @@ export async function approveAjuan(ajuanId) {
 
 export async function cancelApproveAjuan(ajuanId) {
   try {
+    if (!(await checkAdmin())) {
+      return { success: false, message: "Akses ditolak: Hanya Administrator yang dapat membatalkan persetujuan." };
+    }
     const ajuan = await prisma.ajuanProfilSiswa.findUnique({ where: { id: ajuanId } });
     if (!ajuan) throw new Error("Ajuan tidak ditemukan.");
     if (ajuan.status !== "DISETUJUI") throw new Error("Hanya ajuan yang berstatus DISETUJUI yang dapat dibatalkan.");
@@ -295,6 +309,9 @@ export async function cancelApproveAjuan(ajuanId) {
 
 export async function rejectAjuan(ajuanId) {
   try {
+    if (!(await checkAdmin())) {
+      return { success: false, message: "Akses ditolak: Hanya Administrator yang dapat menolak ajuan profil." };
+    }
     const ajuan = await prisma.ajuanProfilSiswa.findUnique({ where: { id: ajuanId } });
     if (!ajuan) throw new Error("Ajuan tidak ditemukan.");
     if (ajuan.status !== "MENUNGGU") throw new Error("Ajuan ini sudah diproses sebelumnya.");

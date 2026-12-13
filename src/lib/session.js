@@ -14,3 +14,8 @@ export async function getSessionFromCookies() {
     }
   }
 }
+
+export function isAdminSession(session) {
+  if (!session) return false;
+  return session.role === "admin" || session.id === 1;
+}

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, Suspense } from "react";
 import { getSiswa, saveSiswa, deleteSiswa, getKelas, importSiswaBulk } from "@/actions/master";
+import { getSessionClient } from "@/actions/auth";
 import { Trash2, Edit, Plus, Upload, Download, Search, User, MapPin, ExternalLink, X } from "lucide-react";
 import Swal from "sweetalert2";
 import * as XLSX from "xlsx";
@@ -18,6 +19,7 @@ function SiswaContent() {
   const [dataList, setDataList] = useState([]);
   const [kelasList, setKelasList] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
   
   const searchParams = useSearchParams();
   const [search, setSearch] = useState(searchParams.get("search") || "");
@@ -51,9 +53,13 @@ function SiswaContent() {
 
   const fetchData = async () => {
     setLoading(true);
-    const resSiswa = await getSiswa(filterKelas || null);
+    const [sess, resSiswa, resKelas] = await Promise.all([
+      getSessionClient(),
+      getSiswa(filterKelas || null),
+      getKelas()
+    ]);
+    setIsAdmin(Boolean(sess && (sess.role === "admin" || sess.id === 1)));
     setDataList(resSiswa);
-    const resKelas = await getKelas();
     setKelasList(resKelas);
     setLoading(false);
   };
@@ -246,7 +252,11 @@ function SiswaContent() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Data Siswa</h1>
-          <p className="text-slate-500 text-sm mt-1">Kelola biodata lengkap siswa, ekspor ke PDF, atau impor massal dari Excel.</p>
+          <p className="text-slate-500 text-sm mt-1">
+            {isAdmin
+              ? "Kelola biodata lengkap siswa, ekspor ke PDF, atau impor massal dari Excel."
+              : "Lihat biodata lengkap siswa atau ekspor ke PDF."}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button 
@@ -255,22 +265,26 @@ function SiswaContent() {
           >
             <Download size={16} /> Export PDF
           </button>
-          <button 
-            onClick={() => { setImportKelasId(""); setIsImportOpen(true); }}
-            className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition-colors"
-          >
-            <Upload size={16} /> Impor Excel
-          </button>
-          <button 
-            onClick={() => { 
-              setFormData({ id: null, nisn: "", nis: "", nama: "", gender: "L", kelas_id: "", email: "", hp: "", hp_ortu: "", nik: "", kk: "", tmp_lahir: "", tgl_lahir: "", akta_lahir: "", alamat: "", existing_foto: "", password: "" }); 
-              setPreviewImage(null);
-              setIsOpen(true); 
-            }}
-            className="flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition-colors"
-          >
-            <Plus size={16} /> Tambah Siswa
-          </button>
+          {isAdmin && (
+            <>
+              <button 
+                onClick={() => { setImportKelasId(""); setIsImportOpen(true); }}
+                className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition-colors"
+              >
+                <Upload size={16} /> Impor Excel
+              </button>
+              <button 
+                onClick={() => { 
+                  setFormData({ id: null, nisn: "", nis: "", nama: "", gender: "L", kelas_id: "", email: "", hp: "", hp_ortu: "", nik: "", kk: "", tmp_lahir: "", tgl_lahir: "", akta_lahir: "", alamat: "", existing_foto: "", password: "" }); 
+                  setPreviewImage(null);
+                  setIsOpen(true); 
+                }}
+                className="flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition-colors"
+              >
+                <Plus size={16} /> Tambah Siswa
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -386,44 +400,51 @@ function SiswaContent() {
                   <td className="p-4 flex justify-center gap-1.5">
                     <button 
                       onClick={() => setSelectedDetail(item)}
-                      className="p-2 text-pink-600 hover:bg-pink-50 rounded-lg transition-colors title='Lihat Detail'"
+                      className="p-2 text-pink-600 hover:bg-pink-50 rounded-lg transition-colors"
+                      title="Lihat Detail"
                     >
                       <User size={16} />
                     </button>
-                    <button 
-                      onClick={() => { 
-                        setFormData({ 
-                          id: item.id, 
-                          nisn: item.nisn, 
-                          nis: item.nis || "", 
-                          nama: item.nama, 
-                          gender: item.gender || "L", 
-                          kelas_id: item.kelas_id, 
-                          email: item.email || "", 
-                          hp: item.hp || "", 
-                          hp_ortu: item.hp_ortu || "", 
-                          nik: item.nik || "", 
-                          kk: item.kk || "", 
-                          tmp_lahir: item.tmp_lahir || "", 
-                          tgl_lahir: item.tgl_lahir ? new Date(item.tgl_lahir).toISOString().split('T')[0] : "", 
-                          akta_lahir: item.akta_lahir || "", 
-                          alamat: item.alamat || "",
-                          existing_foto: item.foto || "",
-                          password: item.password || ""
-                        }); 
-                        setPreviewImage(item.foto || null);
-                        setIsOpen(true); 
-                      }}
-                      className="p-2 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors title='Edit'"
-                    >
-                      <Edit size={16} />
-                    </button>
-                    <button 
-                      onClick={() => handleDelete(item.id)}
-                      className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors title='Hapus'"
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                    {isAdmin && (
+                      <>
+                        <button 
+                          onClick={() => { 
+                            setFormData({ 
+                              id: item.id, 
+                              nisn: item.nisn, 
+                              nis: item.nis || "", 
+                              nama: item.nama, 
+                              gender: item.gender || "L", 
+                              kelas_id: item.kelas_id, 
+                              email: item.email || "", 
+                              hp: item.hp || "", 
+                              hp_ortu: item.hp_ortu || "", 
+                              nik: item.nik || "", 
+                              kk: item.kk || "", 
+                              tmp_lahir: item.tmp_lahir || "", 
+                              tgl_lahir: item.tgl_lahir ? new Date(item.tgl_lahir).toISOString().split('T')[0] : "", 
+                              akta_lahir: item.akta_lahir || "", 
+                              alamat: item.alamat || "",
+                              existing_foto: item.foto || "",
+                              password: item.password || ""
+                            }); 
+                            setPreviewImage(item.foto || null);
+                            setIsOpen(true); 
+                          }}
+                          className="p-2 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                          title="Edit"
+                        >
+                          <Edit size={16} />
+                        </button>
+                        <button 
+                          onClick={() => handleDelete(item.id)}
+                          className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          title="Hapus"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -568,7 +589,7 @@ function SiswaContent() {
       )}
 
       {/* Modal Form Tambah/Edit Manual Lengkap */}
-      {isOpen && (
+      {isAdmin && isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in overflow-y-auto pt-10 pb-10">
           <div className="w-full max-w-4xl bg-white border border-slate-200 rounded-2xl shadow-2xl p-6 md:p-8 my-auto animate-in zoom-in-95 relative">
             <button onClick={() => setIsOpen(false)} className="absolute top-6 right-6 w-8 h-8 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-full flex items-center justify-center transition-colors">✕</button>
@@ -706,7 +727,7 @@ function SiswaContent() {
       )}
 
       {/* Modal Import Excel */}
-      {isImportOpen && (
+      {isAdmin && isImportOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in">
           <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-2xl p-6 animate-in zoom-in-95">
             <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2"><Upload size={20} className="text-emerald-600" /> Impor Excel Massal</h3>

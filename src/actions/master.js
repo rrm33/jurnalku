@@ -2,6 +2,18 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath, unstable_noStore as noStore } from "next/cache";
+import { getSessionFromCookies, isAdminSession } from "@/lib/session";
+
+async function requireAdmin(actionDesc) {
+  const session = await getSessionFromCookies();
+  if (!isAdminSession(session)) {
+    return {
+      success: false,
+      message: `Akses ditolak: Hanya Administrator yang dapat ${actionDesc}.`
+    };
+  }
+  return null;
+}
 
 export async function checkDbConnection() {
   noStore(); // Pastikan fungsi ini TIDAK PERNAH di-cache oleh Next.js
@@ -30,6 +42,8 @@ export async function getTahunPelajaran() {
 
 export async function saveTahunPelajaran(data) {
   try {
+    const denied = await requireAdmin("mengubah data tahun pelajaran");
+    if (denied) return denied;
     if (data.id) {
       await prisma.tahunPelajaran.update({
         where: { id: data.id },
@@ -50,6 +64,8 @@ export async function saveTahunPelajaran(data) {
 
 export async function setTahunPelajaranAktif(id) {
   try {
+    const denied = await requireAdmin("mengubah status tahun pelajaran");
+    if (denied) return denied;
     // Nonaktifkan semua dulu
     await prisma.tahunPelajaran.updateMany({
       data: { is_active: false },
@@ -68,6 +84,8 @@ export async function setTahunPelajaranAktif(id) {
 
 export async function deleteTahunPelajaran(id) {
   try {
+    const denied = await requireAdmin("menghapus data tahun pelajaran");
+    if (denied) return denied;
     await prisma.tahunPelajaran.delete({ where: { id } });
     revalidatePath("/beranda/master/tahun-pelajaran");
     return { success: true };
@@ -96,6 +114,8 @@ export async function getKelas() {
 
 export async function saveKelas(data) {
   try {
+    const denied = await requireAdmin("mengubah data kelas");
+    if (denied) return denied;
     // Cek apakah nama kelas sudah ada
     const existing = await prisma.kelas.findFirst({
       where: { 
@@ -127,6 +147,8 @@ export async function saveKelas(data) {
 
 export async function deleteKelas(id) {
   try {
+    const denied = await requireAdmin("menghapus data kelas");
+    if (denied) return denied;
     await prisma.kelas.delete({ where: { id } });
     revalidatePath("/beranda/master/kelas");
     return { success: true };
@@ -150,6 +172,8 @@ export async function getMapel() {
 
 export async function saveMapel(data) {
   try {
+    const denied = await requireAdmin("mengubah mata pelajaran");
+    if (denied) return denied;
     if (data.id) {
       await prisma.mapel.update({
         where: { id: data.id },
@@ -169,6 +193,8 @@ export async function saveMapel(data) {
 
 export async function deleteMapel(id) {
   try {
+    const denied = await requireAdmin("menghapus mata pelajaran");
+    if (denied) return denied;
     await prisma.mapel.delete({ where: { id } });
     revalidatePath("/beranda/master/mapel");
     return { success: true };
@@ -196,6 +222,8 @@ export async function getSiswa(kelasId = null) {
 
 export async function saveSiswa(formDataPayload) {
   try {
+    const denied = await requireAdmin("menambah atau mengubah data siswa");
+    if (denied) return denied;
     const id = formDataPayload.get('id');
     const nisn = formDataPayload.get('nisn');
     const nis = formDataPayload.get('nis');
@@ -276,6 +304,8 @@ export async function saveSiswa(formDataPayload) {
 
 export async function deleteSiswa(id) {
   try {
+    const denied = await requireAdmin("menghapus data siswa");
+    if (denied) return denied;
     await prisma.siswa.delete({ where: { id } });
     revalidatePath("/beranda/master/siswa");
     revalidatePath("/beranda/maps");
@@ -287,6 +317,8 @@ export async function deleteSiswa(id) {
 
 export async function importSiswaBulk(siswaArray, kelasId) {
   try {
+    const denied = await requireAdmin("mengimpor data siswa");
+    if (denied) return denied;
     // siswaArray adalah array of { nisn, nama, gender, dsb }
     const dataToInsert = siswaArray.map(s => ({
       nisn: String(s.nisn),

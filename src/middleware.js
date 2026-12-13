@@ -37,6 +37,7 @@ export function middleware(request) {
 
   if (session) {
     const isGuruOrAdmin = session.role === 'guru' || session.role === 'admin';
+    const isAdmin = session.role === 'admin' || session.id === 1;
 
     // Jika role GURU/ADMIN mencoba akses /beranda-siswa, lempar ke /beranda
     if (isGuruOrAdmin && path.startsWith('/beranda-siswa')) {
@@ -46,6 +47,11 @@ export function middleware(request) {
     // Jika role SISWA mencoba akses /beranda (milik guru), lempar ke /beranda-siswa
     if (session.role === 'siswa' && path.startsWith('/beranda') && !path.startsWith('/beranda-siswa')) {
       return NextResponse.redirect(new URL('/beranda-siswa', request.nextUrl));
+    }
+
+    // Jika non-admin mencoba akses halaman khusus admin, kembalikan ke /beranda
+    if (!isAdmin && (path.startsWith('/beranda/master/ajuan-profil') || path.startsWith('/beranda/informasi') || path.startsWith('/beranda/master/user'))) {
+      return NextResponse.redirect(new URL('/beranda', request.nextUrl));
     }
 
     // Jika sudah login, cegah masuk halaman login atau root ('/'), langsung lempar ke beranda masing-masing

@@ -1,12 +1,18 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { getSessionFromCookies, isAdminSession } from "@/lib/session";
 
 export async function getAdminNotifications() {
   try {
-    const ajuanCount = await prisma.ajuanProfilSiswa.count({
-      where: { status: "MENUNGGU" }
-    });
+    const session = await getSessionFromCookies();
+    const isAdmin = isAdminSession(session);
+
+    const ajuanCount = isAdmin
+      ? await prisma.ajuanProfilSiswa.count({
+          where: { status: "MENUNGGU" }
+        })
+      : 0;
 
     const penilaianCount = await prisma.pengumpulanTugas.count({
       where: {
