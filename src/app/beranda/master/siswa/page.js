@@ -3,11 +3,11 @@
 import { useState, useEffect, useRef, Suspense } from "react";
 import { getSiswa, saveSiswa, deleteSiswa, getKelas, importSiswaBulk } from "@/actions/master";
 import { getSessionClient } from "@/actions/auth";
-import { Trash2, Edit, Plus, Upload, Download, Search, User, MapPin, ExternalLink, X } from "lucide-react";
+import { Trash2, Edit, Plus, Upload, Download, Search, User, MapPin, ExternalLink, X, ClipboardList, Phone, MessageCircle } from "lucide-react";
 import Swal from "sweetalert2";
 import * as XLSX from "xlsx";
 import { calculateProfileCompletion, getProfileProgressColor } from "@/utils/profile";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter, usePathname } from "next/navigation";
 
 const extractCoordinates = (alamatStr) => {
   if (!alamatStr) return null;
@@ -20,8 +20,12 @@ function SiswaContent() {
   const [kelasList, setKelasList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isBkOrAdmin, setIsBkOrAdmin] = useState(false);
+  const [userRole, setUserRole] = useState("");
   
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const [search, setSearch] = useState(searchParams.get("search") || "");
   const [filterKelas, setFilterKelas] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -59,9 +63,18 @@ function SiswaContent() {
       getKelas()
     ]);
     setIsAdmin(Boolean(sess && (sess.role === "admin" || sess.id === 1)));
+    setIsBkOrAdmin(Boolean(sess && (sess.role === "bk" || sess.role === "admin" || sess.id === 1)));
+    setUserRole(sess?.role || "");
     setDataList(resSiswa);
     setKelasList(resKelas);
     setLoading(false);
+  };
+
+  const getCatatanPath = (siswaId) => {
+    const base = pathname?.startsWith("/beranda-bk") || userRole === "bk"
+      ? "/beranda-bk/siswa"
+      : "/beranda/master/siswa";
+    return `${base}/${siswaId}/catatan`;
   };
 
   useEffect(() => {
@@ -405,6 +418,15 @@ function SiswaContent() {
                     >
                       <User size={16} />
                     </button>
+                    {isBkOrAdmin && (
+                      <button
+                        onClick={() => router.push(getCatatanPath(item.id))}
+                        className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                        title="Catatan BK (Prestasi, Pelanggaran, Poin & Bimbingan)"
+                      >
+                        <ClipboardList size={16} />
+                      </button>
+                    )}
                     {isAdmin && (
                       <>
                         <button 
@@ -482,13 +504,13 @@ function SiswaContent() {
       {/* Modal Detail Siswa */}
       {selectedDetail && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in overflow-y-auto pt-10 pb-10">
-          <div className="w-full max-w-3xl bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 relative">
-            <button onClick={() => setSelectedDetail(null)} className="absolute top-6 right-6 w-8 h-8 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-full flex items-center justify-center transition-colors">✕</button>
+          <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-white border border-slate-200 rounded-3xl shadow-2xl animate-in zoom-in-95 relative">
+            <button onClick={() => setSelectedDetail(null)} className="sticky top-4 float-right mr-4 z-20 w-8 h-8 bg-white/90 hover:bg-slate-100 text-slate-600 rounded-full flex items-center justify-center shadow-sm transition-colors">✕</button>
             
             <div className="bg-gradient-to-r from-rose-600 to-pink-600 p-8 flex flex-col md:flex-row items-center gap-6">
               <div 
                 onClick={() => selectedDetail.foto && setModalImage(selectedDetail.foto)}
-                className={`w-32 h-32 rounded-full overflow-hidden bg-slate-100 flex items-center justify-center border-4 border-white shadow-lg relative z-10 ${selectedDetail.foto ? 'cursor-pointer' : ''}`}
+                className={`w-32 h-32 rounded-full overflow-hidden bg-slate-100 flex items-center justify-center border-4 border-white shadow-lg relative z-10 flex-shrink-0 ${selectedDetail.foto ? 'cursor-pointer' : ''}`}
                 style={{ transform: "translateZ(0)" }}
               >
                 {selectedDetail.foto ? (
@@ -498,26 +520,37 @@ function SiswaContent() {
                   <User size={48} className="text-slate-300" />
                 )}
               </div>
-              <div className="text-center md:text-left text-white">
+              <div className="text-center md:text-left text-white flex-1">
                 <h2 className="text-2xl font-bold mb-1">{selectedDetail.nama}</h2>
                 <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 text-sm font-medium text-rose-100 mb-3">
-                  <span className="bg-white/20 px-2.5 py-0.5 rounded-lg border border-white/10">{selectedDetail.nisn}</span>
-                  <span>•</span>
-                  <span className="bg-white/20 px-2.5 py-0.5 rounded-lg border border-white/10">Kelas {selectedDetail.kelas?.nama}</span>
-                  <span>•</span>
+                  <span className="bg-white/20 px-2.5 py-0.5 rounded-lg border border-white/10">NISN: {selectedDetail.nisn}</span>
+                  <span className="bg-white/20 px-2.5 py-0.5 rounded-lg border border-white/10">Kelas {selectedDetail.kelas?.nama || "-"}</span>
                   <span className="bg-white/20 px-2.5 py-0.5 rounded-lg border border-white/10">{selectedDetail.gender === 'P' ? 'Perempuan' : 'Laki-laki'}</span>
+                  <span className="bg-white/20 px-2.5 py-0.5 rounded-lg border border-white/10">{selectedDetail.status || "Aktif"}</span>
                 </div>
                 
                 <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 mt-2">
                   {selectedDetail.hp && (
-                    <a href={getWaLink(selectedDetail.hp)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-lg shadow-sm transition-colors">
-                      Chat Siswa
+                    <a href={getWaLink(selectedDetail.hp)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-lg shadow-sm transition-colors">
+                      <MessageCircle size={14} /> WA Siswa ({selectedDetail.hp})
                     </a>
                   )}
                   {selectedDetail.hp_ortu && (
-                    <a href={getWaLink(selectedDetail.hp_ortu)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold rounded-lg shadow-sm transition-colors">
-                      Chat Orang Tua
+                    <a href={getWaLink(selectedDetail.hp_ortu)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-lg shadow-sm transition-colors">
+                      <MessageCircle size={14} /> WA Ortu ({selectedDetail.hp_ortu})
                     </a>
+                  )}
+                  {isBkOrAdmin && (
+                    <button
+                      onClick={() => {
+                        const targetId = selectedDetail.id;
+                        setSelectedDetail(null);
+                        router.push(getCatatanPath(targetId));
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-sm transition-colors"
+                    >
+                      <ClipboardList size={14} /> Buka Catatan BK
+                    </button>
                   )}
                 </div>
                 
@@ -534,21 +567,41 @@ function SiswaContent() {
               </div>
             </div>
 
-            <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-8 bg-slate-50">
-              <div className="space-y-5">
+            <div className="p-6 md:p-8 grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50">
+              <div className="space-y-4">
+                <div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">No. HP / WhatsApp Siswa</div>
+                  {selectedDetail.hp ? (
+                    <a
+                      href={getWaLink(selectedDetail.hp)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 text-sm font-bold text-emerald-600 hover:text-emerald-700 hover:underline"
+                    >
+                      <Phone size={14} /> {selectedDetail.hp}
+                      <span className="px-2 py-0.5 text-[10px] rounded-md bg-emerald-100 text-emerald-700">Buka WA</span>
+                    </a>
+                  ) : (
+                    <div className="text-sm font-bold text-slate-700">-</div>
+                  )}
+                </div>
                 <div>
                   <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Email</div>
                   <div className="text-sm font-bold text-slate-700">{selectedDetail.email || "-"}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">NIS (Sekolah)</div>
-                  <div className="text-sm font-bold text-slate-700">{selectedDetail.nis || "-"}</div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">NIS / NISN</div>
+                  <div className="text-sm font-bold text-slate-700">{selectedDetail.nis || "-"} / {selectedDetail.nisn || "-"}</div>
                 </div>
                 <div>
                   <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Tempat, Tanggal Lahir</div>
                   <div className="text-sm font-bold text-slate-700">
                     {selectedDetail.tmp_lahir || "-"}, {selectedDetail.tgl_lahir ? new Date(selectedDetail.tgl_lahir).toLocaleDateString('id-ID') : "-"}
                   </div>
+                </div>
+                <div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Ekstrakurikuler</div>
+                  <div className="text-sm font-bold text-slate-700">{selectedDetail.ekskul || "-"}</div>
                 </div>
                 <div>
                   <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Alamat Lengkap</div>
@@ -565,7 +618,31 @@ function SiswaContent() {
                   )}
                 </div>
               </div>
-              <div className="space-y-5">
+              <div className="space-y-4">
+                <div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Nama Orang Tua / Wali</div>
+                  <div className="text-sm font-bold text-slate-700">{selectedDetail.nama_ortu || "-"}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Pekerjaan Orang Tua</div>
+                  <div className="text-sm font-bold text-slate-700">{selectedDetail.pekerjaan_ortu || "-"}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">No. HP / WhatsApp Orang Tua</div>
+                  {selectedDetail.hp_ortu ? (
+                    <a
+                      href={getWaLink(selectedDetail.hp_ortu)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 text-sm font-bold text-emerald-600 hover:text-emerald-700 hover:underline"
+                    >
+                      <Phone size={14} /> {selectedDetail.hp_ortu}
+                      <span className="px-2 py-0.5 text-[10px] rounded-md bg-emerald-100 text-emerald-700">Buka WA</span>
+                    </a>
+                  ) : (
+                    <div className="text-sm font-bold text-slate-700">-</div>
+                  )}
+                </div>
                 <div>
                   <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">NIK Kependudukan</div>
                   <div className="text-sm font-bold text-slate-700">{selectedDetail.nik || "-"}</div>
@@ -579,8 +656,16 @@ function SiswaContent() {
                   <div className="text-sm font-bold text-slate-700">{selectedDetail.akta_lahir || "-"}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Status Password Login</div>
-                  <div className="text-sm font-bold text-slate-700">{selectedDetail.password ? "Sudah Diatur" : "Belum Pernah Login"}</div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Status Siswa & Akun Login</div>
+                  <div className="text-sm font-bold text-slate-700">
+                    {selectedDetail.status || "Aktif"} • {selectedDetail.password ? "Password Sudah Diatur" : "Belum Pernah Login"}
+                  </div>
+                </div>
+              </div>
+              <div className="md:col-span-2 pt-2 border-t border-slate-200">
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Catatan Profil Siswa</div>
+                <div className="text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl p-3 whitespace-pre-line">
+                  {selectedDetail.catatan || "-"}
                 </div>
               </div>
             </div>

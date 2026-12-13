@@ -28,6 +28,7 @@ model Guru {
   sentMessages     Message[] @relation("GuruSentMessages")
   receivedMessages Message[] @relation("GuruReceivedMessages")
   broadcasts       Broadcast[]
+  catatanBk        CatatanBk[]
 }
 
 model Siswa {
@@ -63,6 +64,7 @@ model Siswa {
   receivedMessages Message[] @relation("SiswaReceivedMessages")
   broadcastReads   BroadcastRead[]
   pushSubscriptions PushSubscription[]
+  catatanBk        CatatanBk[]
 }
 
 model AjuanProfilSiswa {
@@ -233,6 +235,24 @@ model PushSubscription {
   createdAt DateTime @default(now())
   
   siswa     Siswa    @relation(fields: [siswa_id], references: [id], onDelete: Cascade)
+}
+
+model CatatanBk {
+  id         Int      @id @default(autoincrement())
+  siswa_id   Int
+  guru_id    Int
+  kategori   String
+  judul      String
+  deskripsi  String   @db.Text
+  poin       Int      @default(0)
+  tindakan   String?  @db.Text
+  status     String   @default("Selesai")
+  tanggal    DateTime @default(now())
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  siswa      Siswa    @relation(fields: [siswa_id], references: [id], onDelete: Cascade)
+  guru       Guru     @relation(fields: [guru_id], references: [id])
 }
 
 

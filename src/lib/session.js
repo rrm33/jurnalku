@@ -24,3 +24,8 @@ export function isStaffSession(session) {
   if (!session) return false;
   return ["guru", "admin", "bk"].includes(session.role);
 }
+
+export function isBkOrAdminSession(session) {
+  if (!session) return false;
+  return session.role === "bk" || session.role === "admin" || session.id === 1;
+}

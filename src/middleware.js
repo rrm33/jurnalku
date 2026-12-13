@@ -59,7 +59,7 @@ export function middleware(request) {
       if (isBerandaBk || isBerandaSiswa) {
         return NextResponse.redirect(new URL('/beranda', request.nextUrl));
       }
-      if (path.startsWith('/beranda/master/ajuan-profil') || path.startsWith('/beranda/informasi') || path.startsWith('/beranda/master/user')) {
+      if (path.startsWith('/beranda/master/ajuan-profil') || path.startsWith('/beranda/informasi') || path.startsWith('/beranda/master/user') || /^\/beranda\/master\/siswa\/[^/]+\/catatan/.test(path)) {
         return NextResponse.redirect(new URL('/beranda', request.nextUrl));
       }
     }
