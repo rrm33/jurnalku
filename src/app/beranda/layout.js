@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, Users, LogOut, FileText, User, Menu, X, Megaphone, Home, Map, CheckSquare, ClipboardList, Crop, UserCog, HeartHandshake, Calendar, MessageSquare, FileSpreadsheet, Compass } from "lucide-react";
+import { BookOpen, Users, LogOut, FileText, User, Menu, X, Megaphone, Home, Map, CheckSquare, ClipboardList, Crop, UserCog, HeartHandshake, Calendar, FileSpreadsheet, Compass } from "lucide-react";
 import DbIndicator from "@/components/DbIndicator";
 import TeacherMobileNav from "@/components/TeacherMobileNav";
 import PwaInstallButton from "@/components/PwaInstallButton";
@@ -232,19 +232,7 @@ export default function BerandaLayout({ children }) {
             )}
           </CollapsibleSidebarGroup>
 
-          <CollapsibleSidebarGroup
-            title="Komunikasi"
-            isOpen={groupState.komunikasi}
-            onToggle={() => toggleGroup("komunikasi")}
-          >
-            <button onClick={() => handleNavigation("/beranda/chat")} className={getMenuClass("/beranda/chat")}>
-              <MessageSquare size={18} /> Pesan (Chat)
-            </button>
-
-            <button onClick={() => handleNavigation("/beranda/broadcast")} className={getMenuClass("/beranda/broadcast")}>
-              <Megaphone size={18} /> Pesan Broadcast
-            </button>
-          </CollapsibleSidebarGroup>
+          {/* Sementara disembunyikan: grup menu Komunikasi (Chat & Broadcast) */}
 
           <CollapsibleSidebarGroup
             title="Alat & Akun"

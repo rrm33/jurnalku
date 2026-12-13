@@ -3,8 +3,8 @@
 import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  BookOpen, Users, LogOut, User, Megaphone, Home, Map,
-  ClipboardList, Crop, MessageSquare, ArrowLeftRight, HeartHandshake, FileSpreadsheet, Compass
+  BookOpen, Users, LogOut, User, Home, Map,
+  ClipboardList, Crop, ArrowLeftRight, HeartHandshake, FileSpreadsheet, Compass
 } from "lucide-react";
 import DbIndicator from "@/components/DbIndicator";
 import BkMobileNav from "@/components/BkMobileNav";
@@ -147,20 +147,7 @@ export default function BerandaBkLayout({ children }) {
             </button>
           </CollapsibleSidebarGroup>
 
-          <CollapsibleSidebarGroup
-            title="Komunikasi"
-            isOpen={groupState.komunikasi}
-            onToggle={() => toggleGroup("komunikasi")}
-            accent="teal"
-          >
-            <button onClick={() => handleNavigation("/beranda-bk/chat")} className={getMenuClass("/beranda-bk/chat")}>
-              <MessageSquare size={18} /> Pesan
-            </button>
-
-            <button onClick={() => handleNavigation("/beranda-bk/broadcast")} className={getMenuClass("/beranda-bk/broadcast")}>
-              <Megaphone size={18} /> Broadcast
-            </button>
-          </CollapsibleSidebarGroup>
+          {/* Sementara disembunyikan: grup menu Komunikasi (Chat & Broadcast) */}
 
           <CollapsibleSidebarGroup
             title="Alat & Akun"

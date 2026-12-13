@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, LogOut, Home, ClipboardList, User, Menu, X, Crop, Bell, FileSpreadsheet } from "lucide-react";
+import { BookOpen, LogOut, Home, ClipboardList, User, Menu, X, Crop, FileSpreadsheet } from "lucide-react";
 import DbIndicator from "@/components/DbIndicator";
 import StudentMobileNav from "@/components/StudentMobileNav";
 import PwaInstallButton from "@/components/PwaInstallButton";
@@ -129,13 +129,7 @@ export default function BerandaSiswaLayout({ children }) {
             )}
           </button>
 
-          <button onClick={() => handleNavigation("/beranda-siswa/chat")} className={getMenuClass("/beranda-siswa/chat")}>
-            <User size={18} /> Pesan (Chat)
-          </button>
-          
-          <button onClick={() => handleNavigation("/beranda-siswa/broadcast")} className={getMenuClass("/beranda-siswa/broadcast")}>
-            <Bell size={18} /> Pengumuman
-          </button>
+          {/* Sementara disembunyikan: menu Pesan (Chat) & Pengumuman (Broadcast) */}
           
           <button onClick={() => handleNavigation("/beranda-siswa/resize")} className={getMenuClass("/beranda-siswa/resize")}>
             <Crop size={18} /> Alat Produktivitas

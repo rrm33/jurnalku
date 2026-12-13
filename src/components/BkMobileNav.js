@@ -4,7 +4,7 @@ import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Home, Users, ClipboardList, Menu, X, Map, BookOpen, LogOut,
-  Megaphone, User, Crop, MessageSquare, ArrowLeftRight, HeartHandshake, FileSpreadsheet, Compass
+  User, Crop, ArrowLeftRight, HeartHandshake, FileSpreadsheet, Compass
 } from "lucide-react";
 
 export default function BkMobileNav({ currentUser, onLogout }) {
@@ -141,27 +141,7 @@ export default function BkMobileNav({ currentUser, onLogout }) {
                 </div>
               </button>
 
-              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-2 pt-2">Komunikasi</div>
-
-              <button onClick={() => handleNav("/beranda-bk/chat")} className="w-full flex items-center gap-4 px-4 py-3 bg-slate-50 hover:bg-teal-50 rounded-2xl transition-colors text-left">
-                <div className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center text-sky-600">
-                  <MessageSquare size={18} />
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-bold text-slate-700 text-sm">Pesan (Chat)</h3>
-                  <p className="text-xs text-slate-500">Kirim pesan langsung ke siswa</p>
-                </div>
-              </button>
-
-              <button onClick={() => handleNav("/beranda-bk/broadcast")} className="w-full flex items-center gap-4 px-4 py-3 bg-slate-50 hover:bg-teal-50 rounded-2xl transition-colors text-left">
-                <div className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center text-indigo-600">
-                  <Megaphone size={18} />
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-bold text-slate-700 text-sm">Broadcast</h3>
-                  <p className="text-xs text-slate-500">Pengumuman ke semua siswa</p>
-                </div>
-              </button>
+              {/* Sementara disembunyikan: menu Pesan (Chat) & Broadcast */}
 
               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-2 pt-2">Alat &amp; Akun</div>
 

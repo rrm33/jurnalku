@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Home, ClipboardList, User, LogOut, Menu, X, Megaphone, Crop, Bell, FileSpreadsheet } from "lucide-react";
+import { Home, ClipboardList, User, LogOut, Menu, X, Crop, FileSpreadsheet } from "lucide-react";
 
 export default function StudentMobileNav({ newTugasCount, ajuanStatus, akpdCount = 0, onLogout }) {
   const router = useRouter();
@@ -57,10 +57,17 @@ export default function StudentMobileNav({ newTugasCount, ajuanStatus, akpdCount
             {isActive("/beranda-siswa/tugas") && <span className="absolute -top-2 w-8 h-1 bg-emerald-500 rounded-b-full"></span>}
           </button>
           
-          <button onClick={() => handleNav("/beranda-siswa/chat")} className="group flex flex-col items-center justify-center w-1/5 py-1 relative">
-            <Megaphone size={22} className={getIconClass("/beranda-siswa/chat")} strokeWidth={isActive("/beranda-siswa/chat") ? 2.5 : 2} />
-            <span className={`text-[10px] mt-1 ${getLabelClass("/beranda-siswa/chat")}`}>Pesan</span>
-            {isActive("/beranda-siswa/chat") && <span className="absolute -top-2 w-8 h-1 bg-emerald-500 rounded-b-full"></span>}
+          <button onClick={() => handleNav("/beranda-siswa/asesmen")} className="group flex flex-col items-center justify-center w-1/5 py-1 relative">
+            <div className="relative">
+              <FileSpreadsheet size={22} className={getIconClass("/beranda-siswa/asesmen")} strokeWidth={isActive("/beranda-siswa/asesmen") ? 2.5 : 2} />
+              {akpdCount > 0 && (
+                <span className="absolute -top-1.5 -right-2 bg-amber-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded-full border-2 border-white shadow-sm">
+                  {akpdCount}
+                </span>
+              )}
+            </div>
+            <span className={`text-[10px] mt-1 ${getLabelClass("/beranda-siswa/asesmen")}`}>Asesmen</span>
+            {isActive("/beranda-siswa/asesmen") && <span className="absolute -top-2 w-8 h-1 bg-emerald-500 rounded-b-full"></span>}
           </button>
 
           <button onClick={() => handleNav("/beranda-siswa/profil")} className="group flex flex-col items-center justify-center w-1/5 py-1 relative">
@@ -126,15 +133,7 @@ export default function StudentMobileNav({ newTugasCount, ajuanStatus, akpdCount
                 </div>
               </button>
 
-              <button onClick={() => handleNav("/beranda-siswa/broadcast")} className="w-full flex items-center gap-4 px-4 py-3 bg-slate-50 hover:bg-emerald-50 rounded-2xl transition-colors text-left">
-                <div className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center text-emerald-500">
-                  <Bell size={18} />
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-bold text-slate-700 text-sm">Pengumuman</h3>
-                  <p className="text-xs text-slate-500">Pesan broadcast dari guru</p>
-                </div>
-              </button>
+              {/* Sementara disembunyikan: menu Pengumuman (Broadcast) */}
 
               <button onClick={() => handleNav("/beranda-siswa/resize")} className="w-full flex items-center gap-4 px-4 py-3 bg-slate-50 hover:bg-emerald-50 rounded-2xl transition-colors text-left">
                 <div className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center text-emerald-500">

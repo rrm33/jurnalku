@@ -10,13 +10,11 @@ import {
   HeartHandshake,
   Map,
   ClipboardList,
-  Megaphone,
   FileSpreadsheet,
   Compass,
   CalendarClock,
   AlertTriangle,
   Award,
-  MessageSquare,
   ChevronRight,
   Calendar,
 } from "lucide-react";
@@ -355,10 +353,10 @@ export default function DashboardBkPage() {
         </div>
       </div>
 
-      {/* Akses Cepat Layanan BK (8 Kartu Simetris) */}
+      {/* Akses Cepat Layanan BK (6 Kartu Simetris) */}
       <div>
         <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3">Akses Cepat Layanan &amp; Data BK</h3>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 md:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 md:gap-4">
           <button
             onClick={() => router.push("/beranda-bk/layanan")}
             className="bg-teal-50/80 hover:border-teal-400 p-4 rounded-2xl border border-teal-200 shadow-sm text-left transition-all hover:shadow-md group"
@@ -423,28 +421,6 @@ export default function DashboardBkPage() {
             </div>
             <h3 className="font-bold text-slate-800 text-sm">Leger Nilai</h3>
             <p className="text-xs text-slate-500 mt-0.5">Pantau capaian nilai siswa</p>
-          </button>
-
-          <button
-            onClick={() => router.push("/beranda-bk/chat")}
-            className="bg-white hover:border-teal-300 p-4 rounded-2xl border border-slate-200 shadow-sm text-left transition-all hover:shadow-md group"
-          >
-            <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-              <MessageSquare size={20} />
-            </div>
-            <h3 className="font-bold text-slate-800 text-sm">Pesan (Chat)</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Komunikasi langsung siswa</p>
-          </button>
-
-          <button
-            onClick={() => router.push("/beranda-bk/broadcast")}
-            className="bg-white hover:border-teal-300 p-4 rounded-2xl border border-slate-200 shadow-sm text-left transition-all hover:shadow-md group"
-          >
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-              <Megaphone size={20} />
-            </div>
-            <h3 className="font-bold text-slate-800 text-sm">Broadcast</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Kirim pengumuman ke siswa</p>
           </button>
         </div>
       </div>
