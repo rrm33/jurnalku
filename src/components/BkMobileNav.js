@@ -37,7 +37,7 @@ export default function BkMobileNav({ currentUser, onLogout }) {
     <>
       <div className="h-20 md:hidden w-full" />
 
-      {/* Main Bottom Nav */}
+      {/* Main Bottom Nav - Mengutamakan Menu BK */}
       <div className="md:hidden fixed bottom-0 left-0 w-full bg-white/90 backdrop-blur-xl border-t border-slate-200/50 shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.1)] z-50 px-2 pb-safe pt-2">
         <div className="flex justify-between items-center max-w-md mx-auto">
           <button onClick={() => handleNav("/beranda-bk")} className="group flex flex-col items-center justify-center w-1/5 py-1 relative">
@@ -46,22 +46,22 @@ export default function BkMobileNav({ currentUser, onLogout }) {
             {isActive("/beranda-bk") && <span className="absolute -top-2 w-8 h-1 bg-teal-500 rounded-b-full"></span>}
           </button>
 
-          <button onClick={() => handleNav("/beranda-bk/siswa")} className="group flex flex-col items-center justify-center w-1/5 py-1 relative">
-            <Users size={22} className={getIconClass("/beranda-bk/siswa")} strokeWidth={isActive("/beranda-bk/siswa") ? 2.5 : 2} />
-            <span className={`text-[10px] mt-1 ${getLabelClass("/beranda-bk/siswa")}`}>Siswa</span>
-            {isActive("/beranda-bk/siswa") && <span className="absolute -top-2 w-8 h-1 bg-teal-500 rounded-b-full"></span>}
+          <button onClick={() => handleNav("/beranda-bk/layanan")} className="group flex flex-col items-center justify-center w-1/5 py-1 relative">
+            <HeartHandshake size={22} className={getIconClass("/beranda-bk/layanan")} strokeWidth={isActive("/beranda-bk/layanan") ? 2.5 : 2} />
+            <span className={`text-[10px] mt-1 ${getLabelClass("/beranda-bk/layanan")}`}>Layanan</span>
+            {isActive("/beranda-bk/layanan") && <span className="absolute -top-2 w-8 h-1 bg-teal-500 rounded-b-full"></span>}
           </button>
 
-          <button onClick={() => handleNav("/beranda-bk/leger")} className="group flex flex-col items-center justify-center w-1/5 py-1 relative">
-            <ClipboardList size={22} className={getIconClass("/beranda-bk/leger")} strokeWidth={isActive("/beranda-bk/leger") ? 2.5 : 2} />
-            <span className={`text-[10px] mt-1 ${getLabelClass("/beranda-bk/leger")}`}>Leger</span>
-            {isActive("/beranda-bk/leger") && <span className="absolute -top-2 w-8 h-1 bg-teal-500 rounded-b-full"></span>}
+          <button onClick={() => handleNav("/beranda-bk/asesmen")} className="group flex flex-col items-center justify-center w-1/5 py-1 relative">
+            <FileSpreadsheet size={22} className={getIconClass("/beranda-bk/asesmen")} strokeWidth={isActive("/beranda-bk/asesmen") ? 2.5 : 2} />
+            <span className={`text-[10px] mt-1 ${getLabelClass("/beranda-bk/asesmen")}`}>AKPD</span>
+            {isActive("/beranda-bk/asesmen") && <span className="absolute -top-2 w-8 h-1 bg-teal-500 rounded-b-full"></span>}
           </button>
 
-          <button onClick={() => handleNav("/beranda-bk/chat")} className="group flex flex-col items-center justify-center w-1/5 py-1 relative">
-            <MessageSquare size={22} className={getIconClass("/beranda-bk/chat")} strokeWidth={isActive("/beranda-bk/chat") ? 2.5 : 2} />
-            <span className={`text-[10px] mt-1 ${getLabelClass("/beranda-bk/chat")}`}>Pesan</span>
-            {isActive("/beranda-bk/chat") && <span className="absolute -top-2 w-8 h-1 bg-teal-500 rounded-b-full"></span>}
+          <button onClick={() => handleNav("/beranda-bk/bakat-minat")} className="group flex flex-col items-center justify-center w-1/5 py-1 relative">
+            <Compass size={22} className={getIconClass("/beranda-bk/bakat-minat")} strokeWidth={isActive("/beranda-bk/bakat-minat") ? 2.5 : 2} />
+            <span className={`text-[10px] mt-1 ${getLabelClass("/beranda-bk/bakat-minat")}`}>Bakat</span>
+            {isActive("/beranda-bk/bakat-minat") && <span className="absolute -top-2 w-8 h-1 bg-teal-500 rounded-b-full"></span>}
           </button>
 
           <button onClick={() => setIsMoreOpen(true)} className="group flex flex-col items-center justify-center w-1/5 py-1 relative">
@@ -82,40 +82,22 @@ export default function BkMobileNav({ currentUser, onLogout }) {
             </div>
 
             <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
-              <h2 className="font-bold text-slate-800 text-lg">Menu Layanan BK</h2>
+              <h2 className="font-bold text-slate-800 text-lg">Menu Lainnya</h2>
               <button onClick={() => setIsMoreOpen(false)} className="p-1.5 bg-slate-100 text-slate-500 rounded-full hover:bg-slate-200 transition-colors">
                 <X size={18} />
               </button>
             </div>
 
             <div className="flex-1 overflow-y-auto px-4 py-4 space-y-2 pb-safe">
-              <button onClick={() => handleNav("/beranda-bk/layanan")} className="w-full flex items-center gap-4 px-4 py-3 bg-teal-50 hover:bg-teal-100 rounded-2xl transition-colors text-left">
+              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-2 pt-1">Data Sekolah</div>
+
+              <button onClick={() => handleNav("/beranda-bk/siswa")} className="w-full flex items-center gap-4 px-4 py-3 bg-slate-50 hover:bg-teal-50 rounded-2xl transition-colors text-left">
                 <div className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center text-teal-600">
-                  <HeartHandshake size={18} />
+                  <Users size={18} />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-bold text-teal-900 text-sm">Layanan BK</h3>
-                  <p className="text-xs text-teal-700">Catat layanan, agenda & poin siswa</p>
-                </div>
-              </button>
-
-              <button onClick={() => handleNav("/beranda-bk/asesmen")} className="w-full flex items-center gap-4 px-4 py-3 bg-emerald-50 hover:bg-emerald-100 rounded-2xl transition-colors text-left">
-                <div className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center text-emerald-600">
-                  <FileSpreadsheet size={18} />
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-bold text-emerald-900 text-sm">Asesmen BK (AKPD)</h3>
-                  <p className="text-xs text-emerald-700">Angket kebutuhan & profil siswa</p>
-                </div>
-              </button>
-
-              <button onClick={() => handleNav("/beranda-bk/bakat-minat")} className="w-full flex items-center gap-4 px-4 py-3 bg-indigo-50 hover:bg-indigo-100 rounded-2xl transition-colors text-left">
-                <div className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center text-indigo-600">
-                  <Compass size={18} />
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-bold text-indigo-900 text-sm">Tes Bakat Minat</h3>
-                  <p className="text-xs text-indigo-700">Pemetaan minat & bakat RIASEC</p>
+                  <h3 className="font-bold text-slate-700 text-sm">Data Siswa</h3>
+                  <p className="text-xs text-slate-500">Biodata, kontak WA &amp; catatan BK</p>
                 </div>
               </button>
 
@@ -126,6 +108,16 @@ export default function BkMobileNav({ currentUser, onLogout }) {
                 <div className="flex-1">
                   <h3 className="font-bold text-slate-700 text-sm">Maps Siswa</h3>
                   <p className="text-xs text-slate-500">Peta lokasi tempat tinggal siswa</p>
+                </div>
+              </button>
+
+              <button onClick={() => handleNav("/beranda-bk/leger")} className="w-full flex items-center gap-4 px-4 py-3 bg-slate-50 hover:bg-teal-50 rounded-2xl transition-colors text-left">
+                <div className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center text-indigo-600">
+                  <ClipboardList size={18} />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-bold text-slate-700 text-sm">Leger Nilai</h3>
+                  <p className="text-xs text-slate-500">Rekap nilai &amp; peringkat siswa</p>
                 </div>
               </button>
 
@@ -149,6 +141,18 @@ export default function BkMobileNav({ currentUser, onLogout }) {
                 </div>
               </button>
 
+              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-2 pt-2">Komunikasi</div>
+
+              <button onClick={() => handleNav("/beranda-bk/chat")} className="w-full flex items-center gap-4 px-4 py-3 bg-slate-50 hover:bg-teal-50 rounded-2xl transition-colors text-left">
+                <div className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center text-sky-600">
+                  <MessageSquare size={18} />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-bold text-slate-700 text-sm">Pesan (Chat)</h3>
+                  <p className="text-xs text-slate-500">Kirim pesan langsung ke siswa</p>
+                </div>
+              </button>
+
               <button onClick={() => handleNav("/beranda-bk/broadcast")} className="w-full flex items-center gap-4 px-4 py-3 bg-slate-50 hover:bg-teal-50 rounded-2xl transition-colors text-left">
                 <div className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center text-indigo-600">
                   <Megaphone size={18} />
@@ -158,6 +162,8 @@ export default function BkMobileNav({ currentUser, onLogout }) {
                   <p className="text-xs text-slate-500">Pengumuman ke semua siswa</p>
                 </div>
               </button>
+
+              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-2 pt-2">Alat &amp; Akun</div>
 
               <button onClick={() => handleNav("/beranda-bk/resize")} className="w-full flex items-center gap-4 px-4 py-3 bg-slate-50 hover:bg-teal-50 rounded-2xl transition-colors text-left">
                 <div className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center text-teal-600">

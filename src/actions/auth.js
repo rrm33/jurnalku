@@ -70,11 +70,11 @@ export async function loginGuru(nip, password) {
     const cookieStore = await cookies();
     cookieStore.set(
       'session',
-      JSON.stringify({ id: guru.id, role: userRole, nama: guru.nama, gender: guru.gender || null, foto: guru.foto }),
+      JSON.stringify({ id: guru.id, role: userRole, nama: guru.nama, gender: guru.gender || null, nip: guru.nip || null, foto: guru.foto }),
       getCookieOptions()
     );
     
-    return { success: true, data: { nama: guru.nama, gender: guru.gender || null, role: userRole } }
+    return { success: true, data: { nama: guru.nama, gender: guru.gender || null, nip: guru.nip || null, role: userRole } }
   } catch (error) {
     return { success: false, message: "Terjadi kesalahan server" }
   }

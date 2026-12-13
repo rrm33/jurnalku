@@ -49,7 +49,7 @@ export default function DashboardBeranda() {
         </h1>
         {stats.currentUser?.nama && (
           <p className="text-slate-700 font-bold text-lg md:text-xl mt-2">
-            Selamat Datang, {formatSapaanGuru(stats.currentUser.nama, stats.currentUser.gender)}!
+            Selamat Datang, {formatSapaanGuru(stats.currentUser.nama, stats.currentUser.gender, stats.currentUser.nip)}!
           </p>
         )}
         <p className="text-slate-500 mt-1 text-base md:text-lg">Ringkasan statistik data aplikasi Jurnal Mengajar Anda.</p>

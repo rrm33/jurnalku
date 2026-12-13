@@ -41,7 +41,7 @@ const BIDANG_COLORS = {
 export default function DashboardBkPage() {
   const router = useRouter();
   const [stats, setStats] = useState(null);
-  const [userInfo, setUserInfo] = useState({ nama: "", gender: null });
+  const [userInfo, setUserInfo] = useState({ nama: "", gender: null, nip: null });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -50,7 +50,7 @@ export default function DashboardBkPage() {
       if (!active) return;
       const staff = res.success && res.data?.currentUser ? res.data.currentUser : sess;
       if (staff?.nama) {
-        setUserInfo({ nama: staff.nama, gender: staff.gender || null });
+        setUserInfo({ nama: staff.nama, gender: staff.gender || null, nip: staff.nip || null });
       }
       if (res.success) setStats(res.data);
       setLoading(false);
@@ -79,7 +79,7 @@ export default function DashboardBkPage() {
             <HeartHandshake size={14} /> Portal Layanan Bimbingan Konseling
           </div>
           <h1 className="text-2xl md:text-3xl font-black tracking-tight">
-            Selamat Datang{userInfo.nama ? `, ${formatSapaanGuru(userInfo.nama, userInfo.gender)}` : ""}!
+            Selamat Datang{userInfo.nama ? `, ${formatSapaanGuru(userInfo.nama, userInfo.gender, userInfo.nip)}` : ""}!
           </h1>
           <p className="text-teal-50 mt-1.5 text-sm md:text-base max-w-2xl">
             Pantau layanan konseling, agenda tindak lanjut, hasil asesmen AKPD &amp; Tes Bakat Minat, serta perkembangan siswa dari satu tempat.

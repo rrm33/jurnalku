@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BookOpen, Users, LogOut, User, Megaphone, Home, Map,
-  ClipboardList, Crop, MessageSquare, ArrowLeftRight, HeartHandshake, FileSpreadsheet, Compass, Menu, X
+  ClipboardList, Crop, MessageSquare, ArrowLeftRight, HeartHandshake, FileSpreadsheet, Compass
 } from "lucide-react";
 import DbIndicator from "@/components/DbIndicator";
 import BkMobileNav from "@/components/BkMobileNav";
@@ -16,7 +16,6 @@ import Swal from "sweetalert2";
 export default function BerandaBkLayout({ children }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const isAdmin = currentUser?.role === "admin" || currentUser?.id === 1;
   const { groupState, toggleGroup } = useSidebarGroupState("bk_sidebar_groups", {
@@ -58,7 +57,6 @@ export default function BerandaBkLayout({ children }) {
   };
 
   const handleNavigation = (path) => {
-    setIsSidebarOpen(false);
     router.push(path);
   };
 
@@ -77,60 +75,8 @@ export default function BerandaBkLayout({ children }) {
 
   return (
     <div className="flex flex-col md:flex-row relative w-full min-h-screen overflow-x-clip">
-      {/* Topbar Mobile dengan Tombol Hamburger */}
-      <header className="md:hidden sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-teal-100 px-3.5 py-2.5 flex items-center justify-between shadow-xs">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <button
-            type="button"
-            onClick={() => setIsSidebarOpen(true)}
-            className="p-2 -ml-1 rounded-xl text-slate-700 hover:bg-teal-50 hover:text-teal-700 transition-colors"
-            aria-label="Buka menu layanan BK"
-          >
-            <Menu size={22} />
-          </button>
-          <img src="/icon-512x512.png" alt="Logo Jurnalku" className="w-8 h-8 object-contain shrink-0" />
-          <div className="min-w-0">
-            <h1 className="font-bold text-slate-800 text-sm leading-tight truncate">Layanan BK</h1>
-            <p className="text-[10px] font-semibold text-teal-600 uppercase tracking-wider truncate">
-              {currentUser?.role === "admin" ? "Administrator" : "Guru BK"}
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => handleNavigation("/beranda-bk/profil")}
-          className="shrink-0"
-          title="Profil Saya"
-        >
-          {currentUser?.foto ? (
-            <img
-              src={currentUser.foto}
-              alt={currentUser.nama || "User"}
-              className="w-8 h-8 rounded-full object-cover border border-teal-200"
-            />
-          ) : (
-            <div className="w-8 h-8 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center font-bold text-xs">
-              {(currentUser?.nama || "B").charAt(0).toUpperCase()}
-            </div>
-          )}
-        </button>
-      </header>
-
-      {/* Overlay Mobile Drawer */}
-      {isSidebarOpen && (
-        <div
-          className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 md:hidden animate-in fade-in duration-200"
-          onClick={() => setIsSidebarOpen(false)}
-        />
-      )}
-
-      {/* Sidebar Navigasi BK (Slide-over Drawer di HP, Sticky di Desktop) */}
-      <aside
-        className={`fixed md:sticky top-0 left-0 z-50 w-72 md:w-64 bg-white border-r border-teal-50 shadow-2xl md:shadow-sm flex flex-col h-[100dvh] transition-transform duration-300 ease-out ${
-          isSidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
-        }`}
-      >
+      {/* Sidebar Navigasi BK - Hidden on mobile (mobile uses bottom nav) */}
+      <aside className="hidden md:flex sticky top-0 left-0 z-50 w-64 bg-white border-r border-teal-50 shadow-sm flex-col h-screen">
         <div className="p-6 border-b border-teal-50/60 flex items-center justify-between bg-white relative overflow-hidden">
           <div className="flex items-center gap-3 relative z-10">
             <img src="/icon-512x512.png" alt="Logo Jurnalku" className="w-10 h-10 object-contain drop-shadow-sm" />
@@ -139,14 +85,6 @@ export default function BerandaBkLayout({ children }) {
               <p className="text-[11px] font-semibold text-teal-600 uppercase tracking-widest">Layanan BK</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setIsSidebarOpen(false)}
-            className="md:hidden p-2 text-teal-500 hover:bg-teal-50 rounded-lg transition-colors relative z-10"
-            aria-label="Tutup menu"
-          >
-            <X size={20} />
-          </button>
         </div>
 
         <DbIndicator />

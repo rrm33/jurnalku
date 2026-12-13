@@ -15,7 +15,7 @@ export async function getDashboardStats() {
     if (isStaffSession(session)) {
       currentUser = await prisma.guru.findUnique({
         where: { id: parseInt(session.id) },
-        select: { nama: true, gender: true, role: true }
+        select: { nama: true, gender: true, nip: true, role: true }
       });
     }
 
@@ -130,7 +130,7 @@ export async function getBkDashboardStats() {
 
     const currentUser = await prisma.guru.findUnique({
       where: { id: parseInt(session.id, 10) },
-      select: { nama: true, gender: true, role: true },
+      select: { nama: true, gender: true, nip: true, role: true },
     });
 
     const now = new Date();
