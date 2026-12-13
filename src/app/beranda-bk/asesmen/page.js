@@ -434,7 +434,7 @@ export default function AsesmenBkPage() {
         <>
           <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3 flex-1">
-              <div className="min-w-[250px] flex-1 max-w-md">
+              <div className="w-full sm:min-w-[250px] sm:flex-1 max-w-md">
                 <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                   Pilih Angket AKPD
                 </label>
@@ -452,7 +452,7 @@ export default function AsesmenBkPage() {
                 </select>
               </div>
 
-              <div className="min-w-[180px]">
+              <div className="w-full sm:w-auto sm:min-w-[180px]">
                 <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                   Filter Analisis per Kelas
                 </label>

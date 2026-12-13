@@ -79,16 +79,52 @@ export default function BerandaSiswaLayout({ children }) {
   };
 
   return (
-    <div className="flex flex-col md:flex-row relative w-full">
-      
-      {/* Topbar Mobile (Removed/Hidden in favor of bottom nav) */}
-      <div className="hidden"></div>
+    <div className="flex flex-col md:flex-row relative w-full min-h-screen overflow-x-clip">
+      {/* Topbar Mobile dengan Tombol Hamburger */}
+      <header className="md:hidden sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 px-3.5 py-2.5 flex items-center justify-between shadow-xs">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => setIsSidebarOpen(true)}
+            className="relative p-2 -ml-1 rounded-xl text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
+            aria-label="Buka menu siswa"
+          >
+            <Menu size={22} />
+            {(newTugasCount > 0 || akpdCount > 0) && (
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
+            )}
+          </button>
+          <img src="/icon.png" alt="Logo Jurnalku" className="w-8 h-8 object-contain shrink-0" />
+          <div className="min-w-0">
+            <h1 className="font-bold text-slate-800 text-sm leading-tight truncate">Jurnal Siswa</h1>
+            <p className="text-[10px] font-semibold text-emerald-600 uppercase tracking-wider truncate">Siswa Area</p>
+          </div>
+        </div>
 
-      {/* Overlay Mobile (Removed) */}
-      <div className="hidden"></div>
+        <button
+          type="button"
+          onClick={() => handleNavigation("/beranda-siswa/profil")}
+          className="w-8 h-8 rounded-full bg-green-100 text-green-700 flex items-center justify-center font-bold text-xs shrink-0"
+          title="Lihat Profil"
+        >
+          S
+        </button>
+      </header>
 
-      {/* Sidebar Navigasi Siswa - Hidden on mobile */}
-      <aside className={`hidden md:flex sticky top-0 left-0 z-50 w-64 bg-white border-r border-slate-200 shadow-sm flex-col h-screen`}>
+      {/* Overlay Mobile Drawer */}
+      {isSidebarOpen && (
+        <div
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 md:hidden animate-in fade-in duration-200"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
+
+      {/* Sidebar Navigasi Siswa (Slide-over Drawer di HP, Sticky di Desktop) */}
+      <aside
+        className={`fixed md:sticky top-0 left-0 z-50 w-72 md:w-64 bg-white border-r border-slate-200 shadow-2xl md:shadow-sm flex flex-col h-[100dvh] transition-transform duration-300 ease-out ${
+          isSidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
+        }`}
+      >
         <div className="p-6 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img src="/icon.png" alt="Logo Jurnalku" className="w-10 h-10 object-contain drop-shadow-sm" />
@@ -174,7 +210,7 @@ export default function BerandaSiswaLayout({ children }) {
       </aside>
 
       {/* Konten Utama */}
-      <main className="flex-1 p-2 md:p-4 w-full min-h-screen">
+      <main className="flex-1 min-w-0 p-3 sm:p-4 md:p-6 w-full">
         {children}
         <PushSubscriber />
       </main>

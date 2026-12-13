@@ -431,7 +431,7 @@ export default function BakatMinatBkPage() {
           {/* Selector Bar Tes */}
           <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3 flex-1">
-              <div className="min-w-[250px] flex-1 max-w-md">
+              <div className="w-full sm:min-w-[250px] sm:flex-1 max-w-md">
                 <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                   Pilih Instrumen Tes
                 </label>
@@ -449,7 +449,7 @@ export default function BakatMinatBkPage() {
                 </select>
               </div>
 
-              <div className="min-w-[180px]">
+              <div className="w-full sm:w-auto sm:min-w-[180px]">
                 <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                   Filter Analisis per Kelas
                 </label>
@@ -626,7 +626,7 @@ export default function BakatMinatBkPage() {
                   {/* Tabel Profil Siswa */}
                   <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div className="p-4 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
-                      <div className="relative flex-1 min-w-[220px] max-w-sm">
+                      <div className="relative w-full sm:flex-1 sm:min-w-[220px] max-w-sm">
                         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                         <input
                           type="text"
