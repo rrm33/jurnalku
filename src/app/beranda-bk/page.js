@@ -90,7 +90,18 @@ export default function DashboardBkPage() {
       </div>
 
       {/* Akses Cepat Layanan BK */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
+        <button
+          onClick={() => router.push("/beranda-bk/layanan")}
+          className="bg-teal-50/80 hover:border-teal-400 p-4 rounded-2xl border border-teal-200 shadow-sm text-left transition-all hover:shadow-md group"
+        >
+          <div className="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+            <HeartHandshake size={20} />
+          </div>
+          <h3 className="font-bold text-teal-900 text-sm">Layanan BK</h3>
+          <p className="text-xs text-teal-700 mt-0.5">Catat konseling, agenda & poin</p>
+        </button>
+
         <button
           onClick={() => router.push("/beranda-bk/siswa")}
           className="bg-white hover:border-teal-300 p-4 rounded-2xl border border-slate-200 shadow-sm text-left transition-all hover:shadow-md group"

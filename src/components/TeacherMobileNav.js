@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Home, FileText, CheckSquare, Users, Menu, X, Map, BookOpen, ClipboardList, LogOut, Megaphone, User, UserCog, Crop } from "lucide-react";
+import { Home, FileText, CheckSquare, Users, Menu, X, Map, BookOpen, ClipboardList, LogOut, Megaphone, User, UserCog, Crop, HeartHandshake } from "lucide-react";
 
 export default function TeacherMobileNav({ notifications, currentUser, onLogout }) {
   const router = useRouter();
@@ -103,7 +103,18 @@ export default function TeacherMobileNav({ notifications, currentUser, onLogout 
             </div>
             
             <div className="flex-1 overflow-y-auto px-4 py-4 space-y-2 pb-safe">
-              
+              {isAdmin && (
+                <button onClick={() => handleNav("/beranda/layanan-bk")} className="w-full flex items-center gap-4 px-4 py-3 bg-teal-50 hover:bg-teal-100 rounded-2xl transition-colors text-left">
+                  <div className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center text-teal-600">
+                    <HeartHandshake size={18} />
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="font-bold text-teal-900 text-sm">Layanan BK</h3>
+                    <p className="text-xs text-teal-700">Konseling, agenda & poin siswa</p>
+                  </div>
+                </button>
+              )}
+
               {isAdmin && (
                 <button onClick={() => handleNav("/beranda/informasi")} className="w-full flex items-center gap-4 px-4 py-3 bg-slate-50 hover:bg-rose-50 rounded-2xl transition-colors text-left">
                   <div className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center text-rose-500">

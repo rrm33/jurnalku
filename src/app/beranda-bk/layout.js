@@ -4,11 +4,12 @@ import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BookOpen, Users, LogOut, User, Megaphone, Home, Map,
-  ClipboardList, Crop, MessageSquare, ArrowLeftRight
+  ClipboardList, Crop, MessageSquare, ArrowLeftRight, HeartHandshake
 } from "lucide-react";
 import DbIndicator from "@/components/DbIndicator";
 import BkMobileNav from "@/components/BkMobileNav";
 import PwaInstallButton from "@/components/PwaInstallButton";
+import { CollapsibleSidebarGroup, useSidebarGroupState } from "@/components/CollapsibleSidebarGroup";
 import { logout, getSessionClient } from "@/actions/auth";
 import Swal from "sweetalert2";
 
@@ -17,6 +18,13 @@ export default function BerandaBkLayout({ children }) {
   const pathname = usePathname();
   const [currentUser, setCurrentUser] = useState(null);
   const isAdmin = currentUser?.role === "admin" || currentUser?.id === 1;
+  const { groupState, toggleGroup } = useSidebarGroupState("bk_sidebar_groups", {
+    utama: true,
+    layanan: true,
+    data: true,
+    komunikasi: true,
+    akun: true,
+  });
 
   useEffect(() => {
     async function loadUserSession() {
@@ -81,49 +89,85 @@ export default function BerandaBkLayout({ children }) {
 
         <DbIndicator />
 
-        <nav className="flex-1 p-4 space-y-1 overflow-y-auto styled-scrollbar">
-          <div className="text-[10px] font-bold text-slate-300 uppercase tracking-widest mb-3 mt-2 px-4">Menu Utama</div>
-          <button onClick={() => handleNavigation("/beranda-bk")} className={getMenuClass("/beranda-bk")}>
-            <Home size={18} /> Beranda
-          </button>
+        <nav className="flex-1 p-3.5 space-y-2 overflow-y-auto styled-scrollbar">
+          <CollapsibleSidebarGroup
+            title="Utama"
+            isOpen={groupState.utama}
+            onToggle={() => toggleGroup("utama")}
+            accent="teal"
+          >
+            <button onClick={() => handleNavigation("/beranda-bk")} className={getMenuClass("/beranda-bk")}>
+              <Home size={18} /> Beranda
+            </button>
+          </CollapsibleSidebarGroup>
 
-          <button onClick={() => handleNavigation("/beranda-bk/resize")} className={getMenuClass("/beranda-bk/resize")}>
-            <Crop size={18} /> Alat Produktivitas
-          </button>
+          <CollapsibleSidebarGroup
+            title="Layanan BK"
+            isOpen={groupState.layanan}
+            onToggle={() => toggleGroup("layanan")}
+            accent="teal"
+          >
+            <button onClick={() => handleNavigation("/beranda-bk/layanan")} className={getMenuClass("/beranda-bk/layanan")}>
+              <HeartHandshake size={18} /> Layanan BK
+            </button>
 
-          <button onClick={() => handleNavigation("/beranda-bk/profil")} className={getMenuClass("/beranda-bk/profil")}>
-            <User size={18} /> Profil Saya
-          </button>
+            <button onClick={() => handleNavigation("/beranda-bk/leger")} className={getMenuClass("/beranda-bk/leger")}>
+              <ClipboardList size={18} /> Leger Nilai
+            </button>
+          </CollapsibleSidebarGroup>
 
-          <div className="text-[10px] font-bold text-slate-300 uppercase tracking-widest mb-3 mt-8 px-4">Data & Layanan</div>
+          <CollapsibleSidebarGroup
+            title="Data Sekolah"
+            isOpen={groupState.data}
+            onToggle={() => toggleGroup("data")}
+            accent="teal"
+          >
+            <button onClick={() => handleNavigation("/beranda-bk/siswa")} className={getMenuClass("/beranda-bk/siswa")}>
+              <Users size={18} /> Data Siswa
+            </button>
 
-          <button onClick={() => handleNavigation("/beranda-bk/siswa")} className={getMenuClass("/beranda-bk/siswa")}>
-            <Users size={18} /> Data Siswa
-          </button>
+            <button onClick={() => handleNavigation("/beranda-bk/maps")} className={getMenuClass("/beranda-bk/maps")}>
+              <Map size={18} /> Maps Siswa
+            </button>
 
-          <button onClick={() => handleNavigation("/beranda-bk/maps")} className={getMenuClass("/beranda-bk/maps")}>
-            <Map size={18} /> Maps Siswa
-          </button>
+            <button onClick={() => handleNavigation("/beranda-bk/kelas")} className={getMenuClass("/beranda-bk/kelas")}>
+              <BookOpen size={18} /> Data Kelas
+            </button>
 
-          <button onClick={() => handleNavigation("/beranda-bk/kelas")} className={getMenuClass("/beranda-bk/kelas")}>
-            <BookOpen size={18} /> Data Kelas
-          </button>
+            <button onClick={() => handleNavigation("/beranda-bk/mapel")} className={getMenuClass("/beranda-bk/mapel")}>
+              <BookOpen size={18} /> Data Mapel
+            </button>
+          </CollapsibleSidebarGroup>
 
-          <button onClick={() => handleNavigation("/beranda-bk/mapel")} className={getMenuClass("/beranda-bk/mapel")}>
-            <BookOpen size={18} /> Data Mapel
-          </button>
+          <CollapsibleSidebarGroup
+            title="Komunikasi"
+            isOpen={groupState.komunikasi}
+            onToggle={() => toggleGroup("komunikasi")}
+            accent="teal"
+          >
+            <button onClick={() => handleNavigation("/beranda-bk/chat")} className={getMenuClass("/beranda-bk/chat")}>
+              <MessageSquare size={18} /> Pesan
+            </button>
 
-          <button onClick={() => handleNavigation("/beranda-bk/leger")} className={getMenuClass("/beranda-bk/leger")}>
-            <ClipboardList size={18} /> Leger Nilai
-          </button>
+            <button onClick={() => handleNavigation("/beranda-bk/broadcast")} className={getMenuClass("/beranda-bk/broadcast")}>
+              <Megaphone size={18} /> Broadcast
+            </button>
+          </CollapsibleSidebarGroup>
 
-          <button onClick={() => handleNavigation("/beranda-bk/chat")} className={getMenuClass("/beranda-bk/chat")}>
-            <MessageSquare size={18} /> Pesan
-          </button>
+          <CollapsibleSidebarGroup
+            title="Alat & Akun"
+            isOpen={groupState.akun}
+            onToggle={() => toggleGroup("akun")}
+            accent="teal"
+          >
+            <button onClick={() => handleNavigation("/beranda-bk/resize")} className={getMenuClass("/beranda-bk/resize")}>
+              <Crop size={18} /> Alat Produktivitas
+            </button>
 
-          <button onClick={() => handleNavigation("/beranda-bk/broadcast")} className={getMenuClass("/beranda-bk/broadcast")}>
-            <Megaphone size={18} /> Broadcast
-          </button>
+            <button onClick={() => handleNavigation("/beranda-bk/profil")} className={getMenuClass("/beranda-bk/profil")}>
+              <User size={18} /> Profil Saya
+            </button>
+          </CollapsibleSidebarGroup>
         </nav>
 
         <div className="p-4 border-t border-teal-50 bg-white">
