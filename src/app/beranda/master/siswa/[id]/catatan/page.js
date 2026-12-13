@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { useState, useEffect, Suspense } from "react";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { getCatatanBkBySiswa, saveCatatanBk, deleteCatatanBk } from "@/actions/catatan-bk";
 import {
   ArrowLeft, Plus, Edit2, Trash2, Award, AlertTriangle, MessageCircle,
@@ -20,12 +20,15 @@ const KATEGORI_LIST = [
 
 const STATUS_LIST = ["Proses", "Perlu Tindak Lanjut", "Selesai"];
 
-export default function CatatanBkSiswaPage() {
+function CatatanBkSiswaContent() {
   const params = useParams();
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const siswaId = params?.id;
-  const backPath = pathname?.startsWith("/beranda-bk") ? "/beranda-bk/siswa" : "/beranda/master/siswa";
+  const baseBackPath = pathname?.startsWith("/beranda-bk") ? "/beranda-bk/siswa" : "/beranda/master/siswa";
+  const backQuery = searchParams.get("back");
+  const backPath = backQuery ? `${baseBackPath}?${backQuery}` : baseBackPath;
 
   const [siswa, setSiswa] = useState(null);
   const [catatanList, setCatatanList] = useState([]);
@@ -658,5 +661,19 @@ export default function CatatanBkSiswaPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function CatatanBkSiswaPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex justify-center items-center min-h-[60vh]">
+          <div className="w-10 h-10 border-4 border-teal-500 border-t-transparent rounded-full animate-spin"></div>
+        </div>
+      }
+    >
+      <CatatanBkSiswaContent />
+    </Suspense>
   );
 }

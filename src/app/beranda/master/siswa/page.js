@@ -27,13 +27,31 @@ function SiswaContent() {
   const router = useRouter();
   const pathname = usePathname();
   const [search, setSearch] = useState(searchParams.get("search") || "");
-  const [filterKelas, setFilterKelas] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
+  const [filterKelas, setFilterKelas] = useState(searchParams.get("kelas") || "");
+  const [currentPage, setCurrentPage] = useState(() => {
+    const p = parseInt(searchParams.get("page") || "1", 10);
+    return Number.isFinite(p) && p > 0 ? p : 1;
+  });
   const itemsPerPage = 50;
 
+  const buildFilterQuery = () => {
+    const params = new URLSearchParams();
+    if (filterKelas) params.set("kelas", filterKelas);
+    if (search) params.set("search", search);
+    if (currentPage > 1) params.set("page", String(currentPage));
+    return params.toString();
+  };
+
   useEffect(() => {
-    setCurrentPage(1);
-  }, [search, filterKelas]);
+    if (typeof window === "undefined") return;
+    const qs = buildFilterQuery();
+    const nextUrl = `${pathname}${qs ? `?${qs}` : ""}`;
+    const currUrl = `${window.location.pathname}${window.location.search}`;
+    if (nextUrl !== currUrl) {
+      window.history.replaceState(null, "", nextUrl);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname, filterKelas, search, currentPage]);
 
   // Modal State
   const [isOpen, setIsOpen] = useState(false);
@@ -74,7 +92,8 @@ function SiswaContent() {
     const base = pathname?.startsWith("/beranda-bk") || userRole === "bk"
       ? "/beranda-bk/siswa"
       : "/beranda/master/siswa";
-    return `${base}/${siswaId}/catatan`;
+    const qs = buildFilterQuery();
+    return qs ? `${base}/${siswaId}/catatan?back=${encodeURIComponent(qs)}` : `${base}/${siswaId}/catatan`;
   };
 
   useEffect(() => {
@@ -252,7 +271,8 @@ function SiswaContent() {
   const filteredData = dataList.filter(s => s.nama.toLowerCase().includes(search.toLowerCase()) || s.nisn.includes(search));
   
   const totalPages = Math.ceil(filteredData.length / itemsPerPage);
-  const paginatedData = filteredData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const safeCurrentPage = totalPages > 0 ? Math.min(currentPage, totalPages) : 1;
+  const paginatedData = filteredData.slice((safeCurrentPage - 1) * itemsPerPage, safeCurrentPage * itemsPerPage);
 
   const formatDateForInput = (dateString) => {
     if (!dateString) return "";
@@ -308,13 +328,13 @@ function SiswaContent() {
             <Search size={18} className="text-slate-400 shrink-0" />
             <input 
               type="text" placeholder="Cari NISN atau Nama..." 
-              value={search} onChange={e => setSearch(e.target.value)}
+              value={search} onChange={e => { setSearch(e.target.value); setCurrentPage(1); }}
               className="w-full text-sm outline-none text-slate-700 font-medium bg-transparent"
             />
             {search && (
               <button 
                 type="button"
-                onClick={() => setSearch("")} 
+                onClick={() => { setSearch(""); setCurrentPage(1); }} 
                 className="text-slate-400 hover:text-slate-600 transition-colors p-0.5"
                 title="Bersihkan pencarian"
               >
@@ -323,7 +343,7 @@ function SiswaContent() {
             )}
           </div>
           <select 
-            value={filterKelas} onChange={e => setFilterKelas(e.target.value)}
+            value={filterKelas} onChange={e => { setFilterKelas(e.target.value); setCurrentPage(1); }}
             className="bg-white border border-slate-200 text-slate-700 text-sm font-bold rounded-xl px-4 py-2 outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100"
           >
             <option value="">-- Semua Kelas --</option>
@@ -477,22 +497,22 @@ function SiswaContent() {
         {/* Pagination Controls */}
         <div className="p-4 border-t border-slate-200 bg-slate-50 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="text-sm text-slate-500">
-            Menampilkan <span className="font-bold text-slate-700">{filteredData.length === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1}</span> hingga <span className="font-bold text-slate-700">{Math.min(currentPage * itemsPerPage, filteredData.length)}</span> dari <span className="font-bold text-slate-700">{filteredData.length}</span> data siswa
+            Menampilkan <span className="font-bold text-slate-700">{filteredData.length === 0 ? 0 : (safeCurrentPage - 1) * itemsPerPage + 1}</span> hingga <span className="font-bold text-slate-700">{Math.min(safeCurrentPage * itemsPerPage, filteredData.length)}</span> dari <span className="font-bold text-slate-700">{filteredData.length}</span> data siswa
           </div>
           <div className="flex items-center gap-1">
             <button 
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              disabled={safeCurrentPage === 1}
+              onClick={() => setCurrentPage(Math.max(1, safeCurrentPage - 1))}
               className="px-3 py-1.5 text-sm font-medium rounded-lg text-slate-600 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               Sebelumnya
             </button>
             <div className="px-3 py-1.5 text-sm font-bold text-slate-800 bg-white rounded-lg border border-slate-200">
-              {currentPage} / {totalPages || 1}
+              {safeCurrentPage} / {totalPages || 1}
             </div>
             <button 
-              disabled={currentPage === totalPages || totalPages === 0}
-              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              disabled={safeCurrentPage === totalPages || totalPages === 0}
+              onClick={() => setCurrentPage(Math.min(totalPages, safeCurrentPage + 1))}
               className="px-3 py-1.5 text-sm font-medium rounded-lg text-slate-600 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               Selanjutnya
