@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, Users, LogOut, FileText, User, Menu, X, Megaphone, Home, Map, CheckSquare, ClipboardList, Crop, UserCog } from "lucide-react";
+import { BookOpen, Users, LogOut, FileText, User, Menu, X, Megaphone, Home, Map, CheckSquare, ClipboardList, Crop, UserCog, HeartHandshake } from "lucide-react";
 import DbIndicator from "@/components/DbIndicator";
 import TeacherMobileNav from "@/components/TeacherMobileNav";
 import PwaInstallButton from "@/components/PwaInstallButton";
@@ -215,6 +215,15 @@ export default function BerandaLayout({ children }) {
         </nav>
 
         <div className="p-4 border-t border-rose-50 bg-white">
+          {isAdmin && (
+            <button
+              onClick={() => handleNavigation("/beranda-bk")}
+              className="w-full flex items-center gap-2.5 px-3 py-2.5 bg-teal-50 hover:bg-teal-100 text-teal-700 rounded-xl mb-2.5 transition-colors font-bold text-xs border border-teal-200"
+              title="Beralih ke Portal Layanan BK"
+            >
+              <HeartHandshake size={16} /> Portal Layanan BK
+            </button>
+          )}
           <button 
             onClick={() => handleNavigation("/beranda/profil")} 
             className="w-full flex items-center gap-3 px-3 py-2.5 bg-slate-50 hover:bg-rose-50 rounded-xl mb-3 transition-colors cursor-pointer text-left group border border-slate-100 hover:border-rose-100"

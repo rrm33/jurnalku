@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { computeLegerReport } from "@/lib/leger";
-import { getSessionFromCookies } from "@/lib/session";
+import { getSessionFromCookies, isStaffSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +34,7 @@ export async function GET(request) {
       if (!siswa || String(siswa.kelas_id) !== String(kelasId)) {
         return NextResponse.json({ message: "Access Denied" }, { status: 403 });
       }
-    } else if (session.role !== "guru" && session.role !== "admin") {
+    } else if (!isStaffSession(session)) {
       return NextResponse.json({ message: "Access Denied" }, { status: 403 });
     }
 

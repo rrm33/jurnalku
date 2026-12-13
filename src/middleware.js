@@ -29,37 +29,55 @@ export function middleware(request) {
   }
 
   const session = sessionCookie ? safeParseSession(sessionCookie.value) : null;
+  const isBerandaGuru = path === '/beranda' || path.startsWith('/beranda/');
+  const isBerandaBk = path === '/beranda-bk' || path.startsWith('/beranda-bk/');
+  const isBerandaSiswa = path === '/beranda-siswa' || path.startsWith('/beranda-siswa/');
 
-  // Jika belum login, redirect ke /login saat mencoba akses beranda
-  if (!session && (path.startsWith('/beranda') || path.startsWith('/beranda-siswa'))) {
+  // Jika belum login, redirect ke /login saat mencoba akses beranda mana pun
+  if (!session && (isBerandaGuru || isBerandaBk || isBerandaSiswa)) {
     return NextResponse.redirect(new URL('/login', request.nextUrl));
   }
 
   if (session) {
-    const isGuruOrAdmin = session.role === 'guru' || session.role === 'admin';
     const isAdmin = session.role === 'admin' || session.id === 1;
+    const isGuru = session.role === 'guru';
+    const isBk = session.role === 'bk';
+    const isSiswa = session.role === 'siswa';
 
-    // Jika role GURU/ADMIN mencoba akses /beranda-siswa, lempar ke /beranda
-    if (isGuruOrAdmin && path.startsWith('/beranda-siswa')) {
-      return NextResponse.redirect(new URL('/beranda', request.nextUrl));
-    }
-    
-    // Jika role SISWA mencoba akses /beranda (milik guru), lempar ke /beranda-siswa
-    if (session.role === 'siswa' && path.startsWith('/beranda') && !path.startsWith('/beranda-siswa')) {
+    // Role SISWA hanya boleh di /beranda-siswa
+    if (isSiswa && (isBerandaGuru || isBerandaBk)) {
       return NextResponse.redirect(new URL('/beranda-siswa', request.nextUrl));
     }
 
-    // Jika non-admin mencoba akses halaman khusus admin, kembalikan ke /beranda
-    if (!isAdmin && (path.startsWith('/beranda/master/ajuan-profil') || path.startsWith('/beranda/informasi') || path.startsWith('/beranda/master/user'))) {
+    // Role BK hanya boleh di /beranda-bk
+    if (isBk && (isBerandaGuru || isBerandaSiswa)) {
+      return NextResponse.redirect(new URL('/beranda-bk', request.nextUrl));
+    }
+
+    // Role GURU (bukan admin) hanya boleh di /beranda dan tidak boleh akses halaman khusus admin
+    if (isGuru && !isAdmin) {
+      if (isBerandaBk || isBerandaSiswa) {
+        return NextResponse.redirect(new URL('/beranda', request.nextUrl));
+      }
+      if (path.startsWith('/beranda/master/ajuan-profil') || path.startsWith('/beranda/informasi') || path.startsWith('/beranda/master/user')) {
+        return NextResponse.redirect(new URL('/beranda', request.nextUrl));
+      }
+    }
+
+    // Role ADMIN bisa akses /beranda dan /beranda-bk, tapi tidak ke /beranda-siswa
+    if (isAdmin && isBerandaSiswa) {
       return NextResponse.redirect(new URL('/beranda', request.nextUrl));
     }
 
     // Jika sudah login, cegah masuk halaman login atau root ('/'), langsung lempar ke beranda masing-masing
     if (path === '/' || path === '/login') {
-      if (isGuruOrAdmin) {
+      if (isBk) {
+        return NextResponse.redirect(new URL('/beranda-bk', request.nextUrl));
+      }
+      if (isGuru || isAdmin) {
         return NextResponse.redirect(new URL('/beranda', request.nextUrl));
       }
-      if (session.role === 'siswa') {
+      if (isSiswa) {
         return NextResponse.redirect(new URL('/beranda-siswa', request.nextUrl));
       }
     }

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { getSessionClient } from "@/actions/auth";
+import { isStaffSession } from "@/lib/session";
 import fs from "fs/promises";
 import path from "path";
 
@@ -12,7 +13,7 @@ export async function getProfilGuru(guruId = null) {
     let targetId = guruId;
     if (!targetId) {
       const session = await getSessionClient();
-      if (session && (session.role === "guru" || session.role === "admin")) {
+      if (isStaffSession(session)) {
         targetId = session.id;
       }
     }
@@ -33,7 +34,7 @@ export async function updateProfilGuru(formDataPayload, guruId = null) {
     let currentSession = null;
     if (!targetId) {
       currentSession = await getSessionClient();
-      if (currentSession && (currentSession.role === "guru" || currentSession.role === "admin")) {
+      if (isStaffSession(currentSession)) {
         targetId = currentSession.id;
       }
     }

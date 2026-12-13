@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { MapContainer, TileLayer, Marker, Popup, Tooltip, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
@@ -27,6 +28,10 @@ function MapBounds({ markers }) {
 }
 
 export default function StudentMaps({ students }) {
+  const pathname = usePathname();
+  const siswaDetailBasePath = pathname?.startsWith("/beranda-bk")
+    ? "/beranda-bk/siswa"
+    : "/beranda/master/siswa";
   // Hanya ambil siswa yang memiliki data alamat tidak kosong
   // dan berhasil diekstrak koordinatnya
   const validMarkers = students
@@ -102,7 +107,7 @@ export default function StudentMaps({ students }) {
                     <User size={16} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <a href={`/beranda/master/siswa?search=${encodeURIComponent(marker.nama)}`} className="font-bold text-slate-800 text-sm leading-tight hover:text-rose-600 hover:underline cursor-pointer inline-block truncate w-full" title="Buka Detail Siswa">{marker.nama}</a>
+                    <a href={`${siswaDetailBasePath}?search=${encodeURIComponent(marker.nama)}`} className="font-bold text-slate-800 text-sm leading-tight hover:text-rose-600 hover:underline cursor-pointer inline-block truncate w-full" title="Buka Detail Siswa">{marker.nama}</a>
                     <p className="text-xs text-slate-500 mb-1">Kelas: {marker.kelas}</p>
                   </div>
                 </div>

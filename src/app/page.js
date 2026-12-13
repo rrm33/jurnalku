@@ -16,7 +16,8 @@ export default function LandingPage() {
       const sess = await getSessionClient();
       if (sess) {
         setSession(sess);
-        if (sess.role === "guru") router.replace("/beranda");
+        if (sess.role === "bk") router.replace("/beranda-bk");
+        else if (sess.role === "guru" || sess.role === "admin") router.replace("/beranda");
         else if (sess.role === "siswa") router.replace("/beranda-siswa");
       }
     }
@@ -34,7 +35,7 @@ export default function LandingPage() {
           </div>
           {session ? (
             <Link 
-              href={session.role === "guru" ? "/beranda" : "/beranda-siswa"} 
+              href={session.role === "bk" ? "/beranda-bk" : session.role === "siswa" ? "/beranda-siswa" : "/beranda"} 
               className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-xl transition-all shadow-sm text-sm"
             >
               Ke Beranda <ArrowRight size={16} />

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
-import { getSessionFromCookies } from "@/lib/session";
+import { getSessionFromCookies, isStaffSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request) {
   try {
     const session = await getSessionFromCookies();
-    if (!session || (session.role !== "guru" && session.role !== "admin")) {
+    if (!isStaffSession(session)) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 

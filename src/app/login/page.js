@@ -26,7 +26,8 @@ export default function LoginPage() {
     const checkActiveSession = async () => {
       const sess = await getSessionClient();
       if (sess) {
-        if (sess.role === "guru") router.replace("/beranda");
+        if (sess.role === "bk") router.replace("/beranda-bk");
+        else if (sess.role === "guru" || sess.role === "admin") router.replace("/beranda");
         else if (sess.role === "siswa") router.replace("/beranda-siswa");
       }
     };
@@ -75,7 +76,11 @@ export default function LoginPage() {
         timer: 1500,
         showConfirmButton: false
       }).then(() => {
-        router.push("/beranda");
+        if (res.data.role === "bk") {
+          router.push("/beranda-bk");
+        } else {
+          router.push("/beranda");
+        }
       });
     } else {
       Swal.fire("Login Gagal", res.message, "error");

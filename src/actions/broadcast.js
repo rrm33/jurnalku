@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { cookies } from "next/headers";
 import { unstable_noStore as noStore } from "next/cache";
+import { isStaffSession } from "@/lib/session";
 
 async function getSession() {
   const cookieStore = await cookies();
@@ -46,7 +47,7 @@ export async function getBroadcasts(guruId) {
 export async function sendBroadcast(judul, pesan) {
   try {
     const session = await getSession();
-    if (!session || session.role !== 'guru') {
+    if (!isStaffSession(session)) {
       return { success: false, error: "Unauthorized" };
     }
 

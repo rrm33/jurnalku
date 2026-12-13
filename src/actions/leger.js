@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { computeLegerReport } from "@/lib/leger";
+import { isStaffSession } from "@/lib/session";
 import { cookies } from "next/headers";
 import { unstable_noStore as noStore } from "next/cache";
 
@@ -14,10 +15,11 @@ export async function getLegerOptions() {
 
     const parsed = JSON.parse(session.value);
     
-    if (parsed.role === "guru" || parsed.role === "admin") {
-      // Dapatkan mapel dan kelas dari RPP aktif yang diajar guru ini (atau semua RPP aktif jika admin)
+    if (isStaffSession(parsed)) {
+      // Dapatkan mapel dan kelas dari RPP aktif yang diajar guru ini (atau semua RPP aktif jika admin/bk)
+      const showAll = parsed.role === "admin" || parsed.role === "bk";
       const rpps = await prisma.rpp.findMany({
-        where: parsed.role === "admin" ? { is_active: true } : { guru_id: parsed.id, is_active: true },
+        where: showAll ? { is_active: true } : { guru_id: parsed.id, is_active: true },
         select: {
           mapel: true,
           kelas: true

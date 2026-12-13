@@ -3,11 +3,12 @@
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { getSessionClient } from "@/actions/auth";
+import { isAdminSession } from "@/lib/session";
 
 export async function getAllUsers() {
   try {
     const session = await getSessionClient();
-    if (!session || (session.role !== "guru" && session.role !== "admin")) {
+    if (!isAdminSession(session)) {
       return { success: false, message: "Akses ditolak" };
     }
 
@@ -39,7 +40,7 @@ export async function getAllUsers() {
 export async function saveUser(formDataPayload) {
   try {
     const session = await getSessionClient();
-    if (!session || (session.role !== "guru" && session.role !== "admin")) {
+    if (!isAdminSession(session)) {
       return { success: false, message: "Akses ditolak" };
     }
 
@@ -48,7 +49,8 @@ export async function saveUser(formDataPayload) {
     const nama = formDataPayload.get("nama")?.trim();
     const email = formDataPayload.get("email")?.trim() || null;
     const hp = formDataPayload.get("hp")?.trim() || null;
-    const role = formDataPayload.get("role")?.trim() || "guru";
+    const rawRole = formDataPayload.get("role")?.trim() || "guru";
+    const role = ["guru", "admin", "bk"].includes(rawRole) ? rawRole : "guru";
     const password = formDataPayload.get("password")?.trim();
 
     if (!nip || !nama) {
@@ -110,7 +112,7 @@ export async function saveUser(formDataPayload) {
 export async function resetPasswordUser(id, newPassword) {
   try {
     const session = await getSessionClient();
-    if (!session || (session.role !== "guru" && session.role !== "admin")) {
+    if (!isAdminSession(session)) {
       return { success: false, message: "Akses ditolak" };
     }
 
@@ -133,7 +135,7 @@ export async function resetPasswordUser(id, newPassword) {
 export async function deleteUser(id) {
   try {
     const session = await getSessionClient();
-    if (!session || (session.role !== "guru" && session.role !== "admin")) {
+    if (!isAdminSession(session)) {
       return { success: false, message: "Akses ditolak" };
     }
 

@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { getAllUsers, saveUser, deleteUser, resetPasswordUser } from "@/actions/user";
 import { 
   Users, UserPlus, Search, Edit2, Trash2, KeyRound, 
-  ShieldCheck, UserCheck, Mail, Phone, Hash, X, Check, AlertCircle 
+  ShieldCheck, UserCheck, Mail, Phone, Hash, X, Check, AlertCircle, HeartHandshake 
 } from "lucide-react";
 import Swal from "sweetalert2";
 
@@ -163,7 +163,8 @@ export default function MasterUserPage() {
   });
 
   const totalAdmin = userList.filter(u => u.role === "admin").length;
-  const totalGuru = userList.filter(u => u.role !== "admin").length;
+  const totalGuru = userList.filter(u => u.role === "guru" || !u.role).length;
+  const totalBk = userList.filter(u => u.role === "bk").length;
 
   return (
     <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-6">
@@ -175,7 +176,7 @@ export default function MasterUserPage() {
             <Users size={28} className="text-rose-500" /> Kelola User
           </h1>
           <p className="text-slate-500 text-sm mt-1">
-            Manajemen akun guru dan hak akses administrator aplikasi Jurnalku.
+            Manajemen akun guru, guru BK, dan hak akses administrator aplikasi Jurnalku.
           </p>
         </div>
         <button
@@ -188,7 +189,7 @@ export default function MasterUserPage() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4">
           <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-bold">
             <Users size={24} />
@@ -216,6 +217,16 @@ export default function MasterUserPage() {
           <div>
             <p className="text-xs font-bold text-rose-400 uppercase tracking-wider">Guru Pengajar</p>
             <h3 className="text-2xl font-black text-rose-900">{totalGuru}</h3>
+          </div>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center font-bold">
+            <HeartHandshake size={24} />
+          </div>
+          <div>
+            <p className="text-xs font-bold text-teal-500 uppercase tracking-wider">Guru BK</p>
+            <h3 className="text-2xl font-black text-teal-900">{totalBk}</h3>
           </div>
         </div>
       </div>
@@ -302,6 +313,10 @@ export default function MasterUserPage() {
                         {isAdmin ? (
                           <span className="inline-flex items-center gap-1 px-3 py-1 bg-purple-50 text-purple-700 rounded-full text-xs font-bold border border-purple-200">
                             <ShieldCheck size={13} /> Administrator
+                          </span>
+                        ) : user.role === "bk" ? (
+                          <span className="inline-flex items-center gap-1 px-3 py-1 bg-teal-50 text-teal-700 rounded-full text-xs font-bold border border-teal-200">
+                            <HeartHandshake size={13} /> Guru BK
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-3 py-1 bg-rose-50 text-rose-700 rounded-full text-xs font-bold border border-rose-200">
@@ -481,9 +496,9 @@ export default function MasterUserPage() {
                 <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                   Hak Akses (Role) *
                 </label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <label
-                    className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                    className={`flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-all ${
                       formData.role === "guru"
                         ? "bg-rose-50 border-rose-300 text-rose-800 font-bold"
                         : "border-slate-200 hover:bg-slate-50 text-slate-600"
@@ -502,7 +517,26 @@ export default function MasterUserPage() {
                   </label>
 
                   <label
-                    className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                    className={`flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-all ${
+                      formData.role === "bk"
+                        ? "bg-teal-50 border-teal-300 text-teal-800 font-bold"
+                        : "border-slate-200 hover:bg-slate-50 text-slate-600"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="role"
+                      value="bk"
+                      checked={formData.role === "bk"}
+                      onChange={() => setFormData({ ...formData, role: "bk" })}
+                      className="hidden"
+                    />
+                    <HeartHandshake size={18} className={formData.role === "bk" ? "text-teal-600" : "text-slate-400"} />
+                    <span className="text-xs">Guru BK</span>
+                  </label>
+
+                  <label
+                    className={`flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-all ${
                       formData.role === "admin"
                         ? "bg-purple-50 border-purple-300 text-purple-800 font-bold"
                         : "border-slate-200 hover:bg-slate-50 text-slate-600"

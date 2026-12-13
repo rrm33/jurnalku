@@ -19,3 +19,8 @@ export function isAdminSession(session) {
   if (!session) return false;
   return session.role === "admin" || session.id === 1;
 }
+
+export function isStaffSession(session) {
+  if (!session) return false;
+  return ["guru", "admin", "bk"].includes(session.role);
+}
