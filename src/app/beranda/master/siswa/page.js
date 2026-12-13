@@ -524,10 +524,12 @@ function SiswaContent() {
       {/* Modal Detail Siswa */}
       {selectedDetail && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in overflow-y-auto pt-10 pb-10">
-          <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-white border border-slate-200 rounded-3xl shadow-2xl animate-in zoom-in-95 relative">
-            <button onClick={() => setSelectedDetail(null)} className="sticky top-4 float-right mr-4 z-20 w-8 h-8 bg-white/90 hover:bg-slate-100 text-slate-600 rounded-full flex items-center justify-center shadow-sm transition-colors">✕</button>
+          <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto overflow-x-hidden bg-white border border-slate-200 rounded-3xl shadow-2xl animate-in zoom-in-95 relative">
+            <div className="sticky top-4 z-20 flex justify-end pr-4 h-0 overflow-visible pointer-events-none">
+              <button onClick={() => setSelectedDetail(null)} className="pointer-events-auto w-8 h-8 bg-white/90 hover:bg-white text-slate-600 rounded-full flex items-center justify-center shadow-md transition-colors">✕</button>
+            </div>
             
-            <div className="bg-gradient-to-r from-rose-600 to-pink-600 p-8 flex flex-col md:flex-row items-center gap-6">
+            <div className="w-full bg-gradient-to-r from-rose-600 to-pink-600 p-6 md:p-8 pr-14 flex flex-col md:flex-row items-center gap-6 rounded-t-3xl">
               <div 
                 onClick={() => selectedDetail.foto && setModalImage(selectedDetail.foto)}
                 className={`w-32 h-32 rounded-full overflow-hidden bg-slate-100 flex items-center justify-center border-4 border-white shadow-lg relative z-10 flex-shrink-0 ${selectedDetail.foto ? 'cursor-pointer' : ''}`}
