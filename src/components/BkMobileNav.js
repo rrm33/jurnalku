@@ -4,7 +4,7 @@ import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Home, Users, ClipboardList, Menu, X, Map, BookOpen, LogOut,
-  Megaphone, User, Crop, MessageSquare, ArrowLeftRight, HeartHandshake
+  Megaphone, User, Crop, MessageSquare, ArrowLeftRight, HeartHandshake, FileSpreadsheet
 } from "lucide-react";
 
 export default function BkMobileNav({ currentUser, onLogout }) {
@@ -96,6 +96,16 @@ export default function BkMobileNav({ currentUser, onLogout }) {
                 <div className="flex-1">
                   <h3 className="font-bold text-teal-900 text-sm">Layanan BK</h3>
                   <p className="text-xs text-teal-700">Catat layanan, agenda & poin siswa</p>
+                </div>
+              </button>
+
+              <button onClick={() => handleNav("/beranda-bk/asesmen")} className="w-full flex items-center gap-4 px-4 py-3 bg-emerald-50 hover:bg-emerald-100 rounded-2xl transition-colors text-left">
+                <div className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center text-emerald-600">
+                  <FileSpreadsheet size={18} />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-bold text-emerald-900 text-sm">Asesmen BK (AKPD)</h3>
+                  <p className="text-xs text-emerald-700">Angket kebutuhan & profil siswa</p>
                 </div>
               </button>
 

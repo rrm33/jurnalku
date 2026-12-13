@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BookOpen, Users, LogOut, User, Megaphone, Home, Map,
-  ClipboardList, Crop, MessageSquare, ArrowLeftRight, HeartHandshake
+  ClipboardList, Crop, MessageSquare, ArrowLeftRight, HeartHandshake, FileSpreadsheet
 } from "lucide-react";
 import DbIndicator from "@/components/DbIndicator";
 import BkMobileNav from "@/components/BkMobileNav";
@@ -111,8 +111,8 @@ export default function BerandaBkLayout({ children }) {
               <HeartHandshake size={18} /> Layanan BK
             </button>
 
-            <button onClick={() => handleNavigation("/beranda-bk/leger")} className={getMenuClass("/beranda-bk/leger")}>
-              <ClipboardList size={18} /> Leger Nilai
+            <button onClick={() => handleNavigation("/beranda-bk/asesmen")} className={getMenuClass("/beranda-bk/asesmen")}>
+              <FileSpreadsheet size={18} /> Asesmen BK (AKPD)
             </button>
           </CollapsibleSidebarGroup>
 
@@ -136,6 +136,10 @@ export default function BerandaBkLayout({ children }) {
 
             <button onClick={() => handleNavigation("/beranda-bk/mapel")} className={getMenuClass("/beranda-bk/mapel")}>
               <BookOpen size={18} /> Data Mapel
+            </button>
+
+            <button onClick={() => handleNavigation("/beranda-bk/leger")} className={getMenuClass("/beranda-bk/leger")}>
+              <ClipboardList size={18} /> Leger Nilai
             </button>
           </CollapsibleSidebarGroup>
 

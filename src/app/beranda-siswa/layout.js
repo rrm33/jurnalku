@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, LogOut, Home, ClipboardList, User, Menu, X, Crop, Bell } from "lucide-react";
+import { BookOpen, LogOut, Home, ClipboardList, User, Menu, X, Crop, Bell, FileSpreadsheet } from "lucide-react";
 import DbIndicator from "@/components/DbIndicator";
 import StudentMobileNav from "@/components/StudentMobileNav";
 import PwaInstallButton from "@/components/PwaInstallButton";
@@ -10,6 +10,7 @@ import PushSubscriber from "@/components/PushSubscriber";
 import { logout } from "@/actions/auth";
 import { getNewTugasCount } from "@/actions/tugas-siswa";
 import { getAjuanStatusSiswa } from "@/actions/profil-siswa";
+import { getActiveAkpdCountSiswa } from "@/actions/akpd";
 import Swal from "sweetalert2";
 
 export default function BerandaSiswaLayout({ children }) {
@@ -17,15 +18,19 @@ export default function BerandaSiswaLayout({ children }) {
   const pathname = usePathname();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [newTugasCount, setNewTugasCount] = useState(0);
+  const [akpdCount, setAkpdCount] = useState(0);
   const [ajuanStatus, setAjuanStatus] = useState(null);
 
   useEffect(() => {
     async function fetchData() {
-      const count = await getNewTugasCount();
+      const [count, ajuanInfo, akpdPending] = await Promise.all([
+        getNewTugasCount(),
+        getAjuanStatusSiswa(),
+        getActiveAkpdCountSiswa(),
+      ]);
       setNewTugasCount(count);
-      
-      const ajuanInfo = await getAjuanStatusSiswa();
       setAjuanStatus(ajuanInfo?.status || null);
+      setAkpdCount(akpdPending || 0);
 
       if (pathname === "/beranda-siswa" && count > 0) {
         Swal.fire({
@@ -118,6 +123,17 @@ export default function BerandaSiswaLayout({ children }) {
             <ClipboardList size={18} /> Leger Nilai
           </button>
 
+          <button onClick={() => handleNavigation("/beranda-siswa/asesmen")} className={`${getMenuClass("/beranda-siswa/asesmen")} justify-between`}>
+            <div className="flex items-center gap-3">
+              <FileSpreadsheet size={18} /> Asesmen BK (AKPD)
+            </div>
+            {akpdCount > 0 && (
+              <span className="bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-sm">
+                {akpdCount}
+              </span>
+            )}
+          </button>
+
           <button onClick={() => handleNavigation("/beranda-siswa/chat")} className={getMenuClass("/beranda-siswa/chat")}>
             <User size={18} /> Pesan (Chat)
           </button>
@@ -165,7 +181,7 @@ export default function BerandaSiswaLayout({ children }) {
       <PwaInstallButton />
 
       {/* Bottom Nav for Mobile */}
-      <StudentMobileNav newTugasCount={newTugasCount} ajuanStatus={ajuanStatus} onLogout={handleLogout} />
+      <StudentMobileNav newTugasCount={newTugasCount} ajuanStatus={ajuanStatus} akpdCount={akpdCount} onLogout={handleLogout} />
     </div>
   );
 }

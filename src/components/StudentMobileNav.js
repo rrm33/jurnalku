@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Home, ClipboardList, User, LogOut, Menu, X, Megaphone, Crop, Bell } from "lucide-react";
+import { Home, ClipboardList, User, LogOut, Menu, X, Megaphone, Crop, Bell, FileSpreadsheet } from "lucide-react";
 
-export default function StudentMobileNav({ newTugasCount, ajuanStatus, onLogout }) {
+export default function StudentMobileNav({ newTugasCount, ajuanStatus, akpdCount = 0, onLogout }) {
   const router = useRouter();
   const pathname = usePathname();
   const [isMoreOpen, setIsMoreOpen] = useState(false);
@@ -101,6 +101,21 @@ export default function StudentMobileNav({ newTugasCount, ajuanStatus, onLogout 
             </div>
             
             <div className="flex-1 overflow-y-auto px-4 py-4 space-y-2 pb-safe">
+              <button onClick={() => handleNav("/beranda-siswa/asesmen")} className="w-full flex items-center gap-4 px-4 py-3 bg-emerald-50 hover:bg-emerald-100 rounded-2xl transition-colors text-left">
+                <div className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center text-emerald-600">
+                  <FileSpreadsheet size={18} />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-bold text-emerald-900 text-sm">Asesmen BK (AKPD)</h3>
+                  <p className="text-xs text-emerald-700">Isi angket kebutuhan siswa</p>
+                </div>
+                {akpdCount > 0 && (
+                  <span className="bg-amber-500 text-white text-xs font-black px-2 py-0.5 rounded-full">
+                    {akpdCount} Baru
+                  </span>
+                )}
+              </button>
+
               <button onClick={() => handleNav("/beranda-siswa/leger")} className="w-full flex items-center gap-4 px-4 py-3 bg-slate-50 hover:bg-emerald-50 rounded-2xl transition-colors text-left">
                 <div className="w-10 h-10 bg-white rounded-xl shadow-sm flex items-center justify-center text-emerald-500">
                   <ClipboardList size={18} />

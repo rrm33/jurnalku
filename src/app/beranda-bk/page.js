@@ -6,7 +6,7 @@ import { getDashboardStats } from "@/actions/dashboard";
 import { getSessionClient } from "@/actions/auth";
 import { formatSapaanGuru } from "@/utils/greeting";
 import {
-  Users, BookOpen, Layers, HeartHandshake, Map, ClipboardList, Megaphone
+  Users, BookOpen, Layers, HeartHandshake, Map, ClipboardList, Megaphone, FileSpreadsheet
 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer
@@ -90,7 +90,7 @@ export default function DashboardBkPage() {
       </div>
 
       {/* Akses Cepat Layanan BK */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 md:gap-4">
         <button
           onClick={() => router.push("/beranda-bk/layanan")}
           className="bg-teal-50/80 hover:border-teal-400 p-4 rounded-2xl border border-teal-200 shadow-sm text-left transition-all hover:shadow-md group"
@@ -100,6 +100,17 @@ export default function DashboardBkPage() {
           </div>
           <h3 className="font-bold text-teal-900 text-sm">Layanan BK</h3>
           <p className="text-xs text-teal-700 mt-0.5">Catat konseling, agenda & poin</p>
+        </button>
+
+        <button
+          onClick={() => router.push("/beranda-bk/asesmen")}
+          className="bg-emerald-50/80 hover:border-emerald-400 p-4 rounded-2xl border border-emerald-200 shadow-sm text-left transition-all hover:shadow-md group"
+        >
+          <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+            <FileSpreadsheet size={20} />
+          </div>
+          <h3 className="font-bold text-emerald-900 text-sm">Asesmen AKPD</h3>
+          <p className="text-xs text-emerald-700 mt-0.5">Angket kebutuhan peserta didik</p>
         </button>
 
         <button

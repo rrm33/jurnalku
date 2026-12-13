@@ -30,6 +30,7 @@ model Guru {
   receivedMessages Message[] @relation("GuruReceivedMessages")
   broadcasts       Broadcast[]
   catatanBk        CatatanBk[]
+  akpdAngket       AkpdAngket[]
 }
 
 model Siswa {
@@ -66,6 +67,7 @@ model Siswa {
   broadcastReads   BroadcastRead[]
   pushSubscriptions PushSubscription[]
   catatanBk        CatatanBk[]
+  akpdRespon       AkpdRespon[]
 }
 
 model AjuanProfilSiswa {
@@ -254,6 +256,59 @@ model CatatanBk {
 
   siswa      Siswa    @relation(fields: [siswa_id], references: [id], onDelete: Cascade)
   guru       Guru     @relation(fields: [guru_id], references: [id])
+}
+
+model AkpdAngket {
+  id           Int          @id @default(autoincrement())
+  judul        String
+  deskripsi    String?      @db.Text
+  tahun_ajaran String?
+  target_kelas String?      @db.Text
+  is_active    Boolean      @default(true)
+  guru_id      Int
+  created_at   DateTime     @default(now())
+  updated_at   DateTime     @updatedAt
+
+  guru         Guru         @relation(fields: [guru_id], references: [id])
+  butirs       AkpdButir[]
+  respon       AkpdRespon[]
+}
+
+model AkpdButir {
+  id         Int           @id @default(autoincrement())
+  angket_id  Int
+  urutan     Int           @default(1)
+  bidang     String
+  pernyataan String        @db.Text
+
+  angket     AkpdAngket    @relation(fields: [angket_id], references: [id], onDelete: Cascade)
+  jawaban    AkpdJawaban[]
+}
+
+model AkpdRespon {
+  id           Int           @id @default(autoincrement())
+  angket_id    Int
+  siswa_id     Int
+  submitted_at DateTime      @default(now())
+  updated_at   DateTime      @updatedAt
+
+  angket       AkpdAngket    @relation(fields: [angket_id], references: [id], onDelete: Cascade)
+  siswa        Siswa         @relation(fields: [siswa_id], references: [id], onDelete: Cascade)
+  jawaban      AkpdJawaban[]
+
+  @@unique([angket_id, siswa_id])
+}
+
+model AkpdJawaban {
+  id         Int        @id @default(autoincrement())
+  respon_id  Int
+  butir_id   Int
+  ya         Boolean    @default(false)
+
+  respon     AkpdRespon @relation(fields: [respon_id], references: [id], onDelete: Cascade)
+  butir      AkpdButir  @relation(fields: [butir_id], references: [id], onDelete: Cascade)
+
+  @@unique([respon_id, butir_id])
 }
 
 
