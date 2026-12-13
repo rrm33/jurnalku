@@ -11,6 +11,7 @@ import { logout } from "@/actions/auth";
 import { getNewTugasCount } from "@/actions/tugas-siswa";
 import { getAjuanStatusSiswa } from "@/actions/profil-siswa";
 import { getActiveAkpdCountSiswa } from "@/actions/akpd";
+import { getActiveBakatMinatCountSiswa } from "@/actions/bakat-minat";
 import Swal from "sweetalert2";
 
 export default function BerandaSiswaLayout({ children }) {
@@ -23,14 +24,15 @@ export default function BerandaSiswaLayout({ children }) {
 
   useEffect(() => {
     async function fetchData() {
-      const [count, ajuanInfo, akpdPending] = await Promise.all([
+      const [count, ajuanInfo, akpdPending, bakatPending] = await Promise.all([
         getNewTugasCount(),
         getAjuanStatusSiswa(),
         getActiveAkpdCountSiswa(),
+        getActiveBakatMinatCountSiswa(),
       ]);
       setNewTugasCount(count);
       setAjuanStatus(ajuanInfo?.status || null);
-      setAkpdCount(akpdPending || 0);
+      setAkpdCount((akpdPending || 0) + (bakatPending || 0));
 
       if (pathname === "/beranda-siswa" && count > 0) {
         Swal.fire({
@@ -125,7 +127,7 @@ export default function BerandaSiswaLayout({ children }) {
 
           <button onClick={() => handleNavigation("/beranda-siswa/asesmen")} className={`${getMenuClass("/beranda-siswa/asesmen")} justify-between`}>
             <div className="flex items-center gap-3">
-              <FileSpreadsheet size={18} /> Asesmen BK (AKPD)
+              <FileSpreadsheet size={18} /> Asesmen BK
             </div>
             {akpdCount > 0 && (
               <span className="bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-sm">

@@ -106,8 +106,8 @@ export default function StudentMobileNav({ newTugasCount, ajuanStatus, akpdCount
                   <FileSpreadsheet size={18} />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-bold text-emerald-900 text-sm">Asesmen BK (AKPD)</h3>
-                  <p className="text-xs text-emerald-700">Isi angket kebutuhan siswa</p>
+                  <h3 className="font-bold text-emerald-900 text-sm">Asesmen BK</h3>
+                  <p className="text-xs text-emerald-700">AKPD & Tes Bakat Minat</p>
                 </div>
                 {akpdCount > 0 && (
                   <span className="bg-amber-500 text-white text-xs font-black px-2 py-0.5 rounded-full">

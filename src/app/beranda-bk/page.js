@@ -6,7 +6,7 @@ import { getDashboardStats } from "@/actions/dashboard";
 import { getSessionClient } from "@/actions/auth";
 import { formatSapaanGuru } from "@/utils/greeting";
 import {
-  Users, BookOpen, Layers, HeartHandshake, Map, ClipboardList, Megaphone, FileSpreadsheet
+  Users, BookOpen, Layers, HeartHandshake, Map, ClipboardList, Megaphone, FileSpreadsheet, Compass
 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer
@@ -111,6 +111,17 @@ export default function DashboardBkPage() {
           </div>
           <h3 className="font-bold text-emerald-900 text-sm">Asesmen AKPD</h3>
           <p className="text-xs text-emerald-700 mt-0.5">Angket kebutuhan peserta didik</p>
+        </button>
+
+        <button
+          onClick={() => router.push("/beranda-bk/bakat-minat")}
+          className="bg-indigo-50/80 hover:border-indigo-400 p-4 rounded-2xl border border-indigo-200 shadow-sm text-left transition-all hover:shadow-md group"
+        >
+          <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+            <Compass size={20} />
+          </div>
+          <h3 className="font-bold text-indigo-900 text-sm">Tes Bakat Minat</h3>
+          <p className="text-xs text-indigo-700 mt-0.5">Pemetaan minat & bakat RIASEC</p>
         </button>
 
         <button

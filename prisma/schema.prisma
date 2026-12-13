@@ -31,6 +31,7 @@ model Guru {
   broadcasts       Broadcast[]
   catatanBk        CatatanBk[]
   akpdAngket       AkpdAngket[]
+  bakatMinatTes    BakatMinatTes[]
 }
 
 model Siswa {
@@ -68,6 +69,7 @@ model Siswa {
   pushSubscriptions PushSubscription[]
   catatanBk        CatatanBk[]
   akpdRespon       AkpdRespon[]
+  bakatMinatRespon BakatMinatRespon[]
 }
 
 model AjuanProfilSiswa {
@@ -307,6 +309,59 @@ model AkpdJawaban {
 
   respon     AkpdRespon @relation(fields: [respon_id], references: [id], onDelete: Cascade)
   butir      AkpdButir  @relation(fields: [butir_id], references: [id], onDelete: Cascade)
+
+  @@unique([respon_id, butir_id])
+}
+
+model BakatMinatTes {
+  id           Int                @id @default(autoincrement())
+  judul        String
+  deskripsi    String?            @db.Text
+  tahun_ajaran String?
+  target_kelas String?            @db.Text
+  is_active    Boolean            @default(true)
+  guru_id      Int
+  created_at   DateTime           @default(now())
+  updated_at   DateTime           @updatedAt
+
+  guru         Guru               @relation(fields: [guru_id], references: [id])
+  butirs       BakatMinatButir[]
+  respon       BakatMinatRespon[]
+}
+
+model BakatMinatButir {
+  id         Int                 @id @default(autoincrement())
+  tes_id     Int
+  urutan     Int                 @default(1)
+  dimensi    String
+  pernyataan String              @db.Text
+
+  tes        BakatMinatTes       @relation(fields: [tes_id], references: [id], onDelete: Cascade)
+  jawaban    BakatMinatJawaban[]
+}
+
+model BakatMinatRespon {
+  id           Int                 @id @default(autoincrement())
+  tes_id       Int
+  siswa_id     Int
+  submitted_at DateTime            @default(now())
+  updated_at   DateTime            @updatedAt
+
+  tes          BakatMinatTes       @relation(fields: [tes_id], references: [id], onDelete: Cascade)
+  siswa        Siswa               @relation(fields: [siswa_id], references: [id], onDelete: Cascade)
+  jawaban      BakatMinatJawaban[]
+
+  @@unique([tes_id, siswa_id])
+}
+
+model BakatMinatJawaban {
+  id        Int              @id @default(autoincrement())
+  respon_id Int
+  butir_id  Int
+  skor      Int              @default(3)
+
+  respon    BakatMinatRespon @relation(fields: [respon_id], references: [id], onDelete: Cascade)
+  butir     BakatMinatButir  @relation(fields: [butir_id], references: [id], onDelete: Cascade)
 
   @@unique([respon_id, butir_id])
 }

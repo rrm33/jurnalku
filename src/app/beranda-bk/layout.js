@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BookOpen, Users, LogOut, User, Megaphone, Home, Map,
-  ClipboardList, Crop, MessageSquare, ArrowLeftRight, HeartHandshake, FileSpreadsheet
+  ClipboardList, Crop, MessageSquare, ArrowLeftRight, HeartHandshake, FileSpreadsheet, Compass
 } from "lucide-react";
 import DbIndicator from "@/components/DbIndicator";
 import BkMobileNav from "@/components/BkMobileNav";
@@ -113,6 +113,10 @@ export default function BerandaBkLayout({ children }) {
 
             <button onClick={() => handleNavigation("/beranda-bk/asesmen")} className={getMenuClass("/beranda-bk/asesmen")}>
               <FileSpreadsheet size={18} /> Asesmen BK (AKPD)
+            </button>
+
+            <button onClick={() => handleNavigation("/beranda-bk/bakat-minat")} className={getMenuClass("/beranda-bk/bakat-minat")}>
+              <Compass size={18} /> Tes Bakat Minat
             </button>
           </CollapsibleSidebarGroup>
 

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, Users, LogOut, FileText, User, Menu, X, Megaphone, Home, Map, CheckSquare, ClipboardList, Crop, UserCog, HeartHandshake, Calendar, MessageSquare, FileSpreadsheet } from "lucide-react";
+import { BookOpen, Users, LogOut, FileText, User, Menu, X, Megaphone, Home, Map, CheckSquare, ClipboardList, Crop, UserCog, HeartHandshake, Calendar, MessageSquare, FileSpreadsheet, Compass } from "lucide-react";
 import DbIndicator from "@/components/DbIndicator";
 import TeacherMobileNav from "@/components/TeacherMobileNav";
 import PwaInstallButton from "@/components/PwaInstallButton";
@@ -184,6 +184,10 @@ export default function BerandaLayout({ children }) {
 
               <button onClick={() => handleNavigation("/beranda/asesmen-bk")} className={getMenuClass("/beranda/asesmen-bk")}>
                 <FileSpreadsheet size={18} /> Asesmen BK (AKPD)
+              </button>
+
+              <button onClick={() => handleNavigation("/beranda/bakat-minat-bk")} className={getMenuClass("/beranda/bakat-minat-bk")}>
+                <Compass size={18} /> Tes Bakat Minat
               </button>
 
               <button onClick={() => handleNavigation("/beranda/informasi")} className={getMenuClass("/beranda/informasi")}>
