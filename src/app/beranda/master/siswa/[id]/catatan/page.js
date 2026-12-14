@@ -435,7 +435,15 @@ function CatatanBkSiswaContent() {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => window.open(`/api/bk/layanan/detail/pdf?id=${item.id}`, "_blank", "noopener,noreferrer")}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-lg shadow-xs transition-colors"
+                      title="Cetak Laporan Pelaksanaan Layanan (PDF)"
+                    >
+                      <Printer size={13} /> Cetak PDF
+                    </button>
                     {item.kelas_id && !item.siswa_id ? (
                       <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold">
                         Klasikal Kelas {item.kelas?.nama || ""}

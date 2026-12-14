@@ -244,23 +244,46 @@ model PushSubscription {
 }
 
 model CatatanBk {
-  id         Int      @id @default(autoincrement())
-  siswa_id   Int?
-  kelas_id   Int?
-  guru_id    Int
-  kategori   String
-  judul      String
-  deskripsi  String   @db.Text
-  poin       Int      @default(0)
-  tindakan   String?  @db.Text
-  status     String   @default("Selesai")
-  tanggal    DateTime @default(now())
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
+  id             Int      @id @default(autoincrement())
+  siswa_id       Int?
+  kelas_id       Int?
+  guru_id        Int
+  kategori       String
+  judul          String
+  deskripsi      String   @db.Text
+  poin           Int      @default(0)
+  tindakan       String?  @db.Text
+  status         String   @default("Selesai")
+  tanggal        DateTime @default(now())
+  pertemuan_ke   Int?     @default(1)
+  waktu          String?
+  bidang_layanan String?
+  pendekatan     String?  @db.Text
+  diagnosis      String?  @db.Text
+  follow_up      String?  @db.Text
+  foto_kegiatan  String?  @db.Text
+  semester       String?
+  tahun_ajaran   String?
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
 
-  siswa      Siswa?   @relation(fields: [siswa_id], references: [id], onDelete: Cascade)
-  kelas      Kelas?   @relation(fields: [kelas_id], references: [id], onDelete: Cascade)
-  guru       Guru     @relation(fields: [guru_id], references: [id])
+  siswa          Siswa?   @relation(fields: [siswa_id], references: [id], onDelete: Cascade)
+  kelas          Kelas?   @relation(fields: [kelas_id], references: [id], onDelete: Cascade)
+  guru           Guru     @relation(fields: [guru_id], references: [id])
+}
+
+model PengaturanSekolah {
+  id           Int      @id @default(1)
+  instansi     String   @default("PEMERINTAH PROVINSI JAWA TIMUR")
+  dinas        String   @default("DINAS PENDIDIKAN")
+  nama_sekolah String   @default("SMKN NEGERI 6 JEMBER")
+  alamat       String   @db.Text
+  kontak       String?
+  kota         String   @default("Jember")
+  logo_kop     String?
+  nama_kepsek  String   @default("Evi Silviana, S. Pd, M.M")
+  nip_kepsek   String   @default("19750527 199903 2 005")
+  updated_at   DateTime @updatedAt
 }
 
 model AkpdAngket {

@@ -6,8 +6,16 @@ import {
   getLayananBkOverview,
   saveLayananBkBatch,
   deleteCatatanBk,
+  uploadLayananBkFotos,
+  savePengaturanKopBk,
 } from "@/actions/catatan-bk";
-import { BK_KATEGORI_LIST, BK_STATUS_LIST, getBkKategoriMeta } from "@/utils/bk-categories";
+import {
+  BK_KATEGORI_LIST,
+  BK_STATUS_LIST,
+  BK_BIDANG_LAYANAN_LIST,
+  getBkKategoriMeta,
+} from "@/utils/bk-categories";
+import { compressImageHighQuality, formatBytes } from "@/utils/image-compress";
 import {
   HeartHandshake,
   Plus,
@@ -32,6 +40,10 @@ import {
   ListChecks,
   ExternalLink,
   CalendarClock,
+  Camera,
+  Image as ImageIcon,
+  Settings,
+  Upload,
 } from "lucide-react";
 import Swal from "sweetalert2";
 
@@ -46,6 +58,23 @@ function getTodayDateString() {
   return `${y}-${m}-${d}`;
 }
 
+function getDefaultSemester(dateStr = "") {
+  const d = dateStr ? new Date(`${dateStr}T00:00:00+07:00`) : new Date();
+  const month = (Number.isNaN(d.getTime()) ? new Date() : d).getMonth() + 1;
+  return month >= 7 ? "GANJIL" : "GENAP";
+}
+
+function parseFotoList(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return typeof raw === "string" && raw.startsWith("/uploads/") ? [raw] : [];
+  }
+}
+
 export default function LayananBkPage() {
   const router = useRouter();
   const pathname = usePathname();
@@ -55,6 +84,28 @@ export default function LayananBkPage() {
   const [catatanList, setCatatanList] = useState([]);
   const [siswaList, setSiswaList] = useState([]);
   const [kelasList, setKelasList] = useState([]);
+  const [sekolahKop, setSekolahKop] = useState(null);
+  const [defaultTahunAjaran, setDefaultTahunAjaran] = useState("2026/2027");
+
+  // Modal Pengaturan Kop Surat & TTD PDF
+  const [isKopModalOpen, setIsKopModalOpen] = useState(false);
+  const [savingKop, setSavingKop] = useState(false);
+  const [kopForm, setKopForm] = useState({
+    instansi: "",
+    dinas: "",
+    nama_sekolah: "",
+    alamat: "",
+    kontak: "",
+    kota: "",
+    nama_kepsek: "",
+    nip_kepsek: "",
+  });
+  const [kopLogoFile, setKopLogoFile] = useState(null);
+  const [kopLogoPreview, setKopLogoPreview] = useState(null);
+  const [removeKopLogo, setRemoveKopLogo] = useState(false);
+
+  // Lightbox preview foto kegiatan
+  const [lightboxUrl, setLightboxUrl] = useState(null);
 
   // Tabs & Filters
   const [activeTab, setActiveTab] = useState("riwayat"); // riwayat | agenda | poin
@@ -68,8 +119,10 @@ export default function LayananBkPage() {
   // Form Modal Catat Layanan BK
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [compressingPhotos, setCompressingPhotos] = useState(false);
   const [selectedSiswaList, setSelectedSiswaList] = useState([]);
   const [selectedKelasId, setSelectedKelasId] = useState("");
+  const [photoItems, setPhotoItems] = useState([]); // [{ url?, file?, preview, infoText }]
   const [formData, setFormData] = useState({
     id: null,
     kategori: "Konseling Individu",
@@ -79,6 +132,14 @@ export default function LayananBkPage() {
     tindakan: "",
     status: "Selesai",
     tanggal: "",
+    pertemuan_ke: 1,
+    waktu: "40 menit",
+    bidang_layanan: "PRIBADI",
+    pendekatan: "",
+    diagnosis: "",
+    follow_up: "",
+    semester: "GENAP",
+    tahun_ajaran: "2026/2027",
   });
 
   // Hybrid Autocomplete directly inside Form
@@ -109,6 +170,8 @@ export default function LayananBkPage() {
     setCatatanList(res.data.catatanList || []);
     setSiswaList(res.data.siswaList || []);
     setKelasList(res.data.kelasList || []);
+    if (res.data.sekolahKop) setSekolahKop(res.data.sekolahKop);
+    if (res.data.defaultTahunAjaran) setDefaultTahunAjaran(res.data.defaultTahunAjaran);
     setLoading(false);
   };
 
@@ -130,6 +193,8 @@ export default function LayananBkPage() {
       setCatatanList(res.data.catatanList || []);
       setSiswaList(res.data.siswaList || []);
       setKelasList(res.data.kelasList || []);
+      if (res.data.sekolahKop) setSekolahKop(res.data.sekolahKop);
+      if (res.data.defaultTahunAjaran) setDefaultTahunAjaran(res.data.defaultTahunAjaran);
       setLoading(false);
     });
     return () => {
@@ -315,8 +380,10 @@ export default function LayananBkPage() {
   }, [siswaList, pickerKelas, pickerSearch]);
 
   const openAddModal = (defaultStatus = "Selesai") => {
+    const today = getTodayDateString();
     setSelectedSiswaList([]);
     setSelectedKelasId("");
+    setPhotoItems([]);
     setInlineQuery("");
     setIsAutocompleteOpen(false);
     setFormData({
@@ -327,14 +394,31 @@ export default function LayananBkPage() {
       poin: 0,
       tindakan: "",
       status: defaultStatus,
-      tanggal: getTodayDateString(),
+      tanggal: today,
+      pertemuan_ke: 1,
+      waktu: "40 menit",
+      bidang_layanan: "PRIBADI",
+      pendekatan: "",
+      diagnosis: "",
+      follow_up: defaultStatus === "Selesai" ? "Pemantauan" : "",
+      semester: getDefaultSemester(today),
+      tahun_ajaran: defaultTahunAjaran,
     });
     setIsFormOpen(true);
   };
 
   const openEditModal = (item, forceComplete = false) => {
+    const tglStr = item.tanggal ? new Date(item.tanggal).toISOString().split("T")[0] : getTodayDateString();
     setSelectedSiswaList(item.siswa ? [item.siswa] : []);
     setSelectedKelasId(item.kelas_id ? String(item.kelas_id) : "");
+    setPhotoItems(
+      parseFotoList(item.foto_kegiatan).map((url) => ({
+        url,
+        file: null,
+        preview: url,
+        infoText: "Tersimpan",
+      }))
+    );
     setInlineQuery("");
     setIsAutocompleteOpen(false);
     setFormData({
@@ -345,9 +429,118 @@ export default function LayananBkPage() {
       poin: item.poin || 0,
       tindakan: item.tindakan || "",
       status: forceComplete ? "Selesai" : item.status || "Selesai",
-      tanggal: item.tanggal ? new Date(item.tanggal).toISOString().split("T")[0] : getTodayDateString(),
+      tanggal: tglStr,
+      pertemuan_ke: item.pertemuan_ke || 1,
+      waktu: item.waktu || "40 menit",
+      bidang_layanan: item.bidang_layanan || "PRIBADI",
+      pendekatan: item.pendekatan || "",
+      diagnosis: item.diagnosis || "",
+      follow_up: item.follow_up || "",
+      semester: item.semester || getDefaultSemester(tglStr),
+      tahun_ajaran: item.tahun_ajaran || defaultTahunAjaran,
     });
     setIsFormOpen(true);
+  };
+
+  const handleSelectPhotoFiles = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (files.length === 0) return;
+
+    const remainingSlots = Math.max(0, 4 - photoItems.length);
+    if (remainingSlots === 0) {
+      Swal.fire("Maksimal 4 Foto", "Maksimal 4 foto kegiatan per layanan.", "info");
+      return;
+    }
+
+    const chosen = files.slice(0, remainingSlots);
+    setCompressingPhotos(true);
+    try {
+      const processed = [];
+      for (const f of chosen) {
+        const res = await compressImageHighQuality(f, {
+          maxDimension: 1600,
+          quality: 0.86,
+        });
+        const preview = URL.createObjectURL(res.file);
+        processed.push({
+          url: null,
+          file: res.file,
+          preview,
+          infoText: `${formatBytes(res.originalSize)} → ${formatBytes(res.compressedSize)}`,
+        });
+      }
+      setPhotoItems((prev) => [...prev, ...processed]);
+    } catch (err) {
+      Swal.fire("Gagal Memproses Foto", err?.message || "Pastikan file berupa gambar JPG/PNG/WebP.", "error");
+    } finally {
+      setCompressingPhotos(false);
+    }
+  };
+
+  const handleRemovePhotoItem = (index) => {
+    setPhotoItems((prev) => {
+      const target = prev[index];
+      if (target && !target.url && target.preview?.startsWith("blob:")) {
+        URL.revokeObjectURL(target.preview);
+      }
+      return prev.filter((_, idx) => idx !== index);
+    });
+  };
+
+  const openKopModal = () => {
+    const k = sekolahKop || {};
+    setKopForm({
+      instansi: k.instansi || "PEMERINTAH PROVINSI JAWA TIMUR",
+      dinas: k.dinas || "DINAS PENDIDIKAN",
+      nama_sekolah: k.nama_sekolah || "SMKN NEGERI 6 JEMBER",
+      alamat: k.alamat || "JL. PB. Sudirman No. 114 Telp. (0336)441347,Fax (0336)444493 Tanggul – Jember 68155",
+      kontak: k.kontak || "Pos-el : smkn6.jember@yahoo.com, Laman : smkn6jember.sch.id",
+      kota: k.kota || "Jember",
+      nama_kepsek: k.nama_kepsek || "Evi Silviana, S. Pd, M.M",
+      nip_kepsek: k.nip_kepsek || "19750527 199903 2 005",
+    });
+    setKopLogoFile(null);
+    setKopLogoPreview(k.logo_kop || null);
+    setRemoveKopLogo(false);
+    setIsKopModalOpen(true);
+  };
+
+  const handleKopLogoChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const res = await compressImageHighQuality(file, {
+        maxDimension: 600,
+        quality: 0.92,
+        preservePng: true,
+      });
+      setKopLogoFile(res.file);
+      setKopLogoPreview(URL.createObjectURL(res.file));
+      setRemoveKopLogo(false);
+    } catch (err) {
+      Swal.fire("Gagal", err?.message || "Logo harus berupa gambar PNG/JPG.", "error");
+    }
+  };
+
+  const handleSaveKop = async (e) => {
+    e.preventDefault();
+    setSavingKop(true);
+    const fd = new FormData();
+    Object.entries(kopForm).forEach(([k, v]) => fd.append(k, v || ""));
+    if (kopLogoFile) fd.append("logo_kop", kopLogoFile);
+    if (removeKopLogo) fd.append("remove_logo", "true");
+
+    const res = await savePengaturanKopBk(fd);
+    setSavingKop(false);
+    if (res.success) {
+      setSekolahKop(res.data);
+      setIsKopModalOpen(false);
+      Swal.fire({ title: "Tersimpan", text: res.message, icon: "success", timer: 1400, showConfirmButton: false });
+    } else {
+      Swal.fire("Gagal", res.message, "error");
+    }
   };
 
   const openStudentPicker = () => {
@@ -404,8 +597,27 @@ export default function LayananBkPage() {
     }
 
     setSaving(true);
+
+    // 1. Unggah foto baru yang sudah dikompres di browser ke folder persisten server
+    const existingUrls = photoItems.filter((p) => p.url).map((p) => p.url);
+    const pendingFiles = photoItems.filter((p) => !p.url && p.file).map((p) => p.file);
+    let uploadedUrls = [];
+
+    if (pendingFiles.length > 0) {
+      const fd = new FormData();
+      pendingFiles.forEach((f) => fd.append("foto", f));
+      const upRes = await uploadLayananBkFotos(fd);
+      if (!upRes.success) {
+        setSaving(false);
+        Swal.fire("Gagal Mengunggah Foto", upRes.message || "Gagal menyimpan foto kegiatan.", "error");
+        return;
+      }
+      uploadedUrls = upRes.urls || [];
+    }
+
     const res = await saveLayananBkBatch({
       ...formData,
+      foto_kegiatan: [...existingUrls, ...uploadedUrls],
       siswa_ids: isKlasikal ? [] : selectedSiswaList.map((s) => s.id),
       kelas_id: isKlasikal ? selectedKelasId : null,
     });
@@ -464,6 +676,10 @@ export default function LayananBkPage() {
     window.open(`/api/bk/layanan/pdf${qs ? `?${qs}` : ""}`, "_blank", "noopener,noreferrer");
   };
 
+  const handleOpenDetailPdf = (id) => {
+    window.open(`/api/bk/layanan/detail/pdf?id=${id}`, "_blank", "noopener,noreferrer");
+  };
+
   if (loading) {
     return (
       <div className="flex justify-center items-center min-h-[60vh]">
@@ -492,11 +708,18 @@ export default function LayananBkPage() {
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
+            onClick={openKopModal}
+            className="inline-flex items-center gap-2 px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-bold rounded-xl shadow-sm transition-colors"
+            title="Atur Kop Surat, Logo Pemprov, dan Tanda Tangan Kepala Sekolah PDF"
+          >
+            <Settings size={16} /> Kop &amp; TTD PDF
+          </button>
+          <button
             onClick={handleOpenPdf}
             className="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold rounded-xl shadow-sm transition-colors"
             title="Cetak laporan rekap layanan BK sesuai filter aktif"
           >
-            <Printer size={16} /> Cetak Laporan PDF
+            <Printer size={16} /> Cetak Rekap PDF
           </button>
           <button
             onClick={() => openAddModal(activeTab === "agenda" ? "Dijadwalkan" : "Selesai")}
@@ -796,6 +1019,13 @@ export default function LayananBkPage() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        onClick={() => handleOpenDetailPdf(item.id)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-lg shadow-sm transition-colors"
+                        title="Cetak Laporan Pelaksanaan Layanan (PDF)"
+                      >
+                        <Printer size={14} /> Cetak PDF
+                      </button>
                       {item.status !== "Selesai" && (
                         <button
                           onClick={() => openEditModal(item, true)}
@@ -822,17 +1052,70 @@ export default function LayananBkPage() {
                     </div>
                   </div>
 
+                  {/* Metadata Ringkas Layanan */}
+                  <div className="flex flex-wrap items-center gap-2 mb-2 text-[11px] font-semibold text-slate-600">
+                    {item.bidang_layanan && (
+                      <span className="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200">
+                        Bidang: {item.bidang_layanan}
+                      </span>
+                    )}
+                    {item.pertemuan_ke && (
+                      <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+                        Pertemuan ke-{item.pertemuan_ke}
+                      </span>
+                    )}
+                    {item.waktu && (
+                      <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+                        {item.waktu}
+                      </span>
+                    )}
+                    {item.pendekatan && (
+                      <span className="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200">
+                        Teknik: {item.pendekatan}
+                      </span>
+                    )}
+                  </div>
+
                   <h3 className="text-base font-bold text-slate-800 mb-1.5">{item.judul}</h3>
                   <p className="text-sm text-slate-600 whitespace-pre-wrap leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100">
                     {item.deskripsi}
                   </p>
 
+                  {item.diagnosis && item.diagnosis.trim() !== "" && (
+                    <div className="mt-2 p-2.5 rounded-xl bg-amber-50/60 border border-amber-200/80 text-xs text-amber-950">
+                      <span className="font-bold text-amber-800">Diagnosis: </span>
+                      {item.diagnosis}
+                    </div>
+                  )}
+
                   {item.tindakan && item.tindakan.trim() !== "" && (
                     <div className="mt-2.5 p-3 rounded-xl bg-teal-50/60 border border-teal-100">
                       <span className="text-[11px] font-bold text-teal-700 uppercase tracking-wider block mb-0.5">
-                        Tindak Lanjut / Kesepakatan:
+                        Alternatif Pemecahan Masalah / Tindak Lanjut:
                       </span>
                       <p className="text-sm text-teal-900 whitespace-pre-wrap">{item.tindakan}</p>
+                    </div>
+                  )}
+
+                  {parseFotoList(item.foto_kegiatan).length > 0 && (
+                    <div className="mt-3">
+                      <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1 mb-1.5">
+                        <Camera size={12} /> Foto Kegiatan ({parseFotoList(item.foto_kegiatan).length})
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {parseFotoList(item.foto_kegiatan).map((url, idx) => (
+                          <button
+                            key={`${item.id}-foto-${idx}`}
+                            type="button"
+                            onClick={() => setLightboxUrl(url)}
+                            className="w-20 h-14 rounded-lg overflow-hidden border border-slate-300 hover:border-teal-500 shadow-xs transition-all hover:scale-105"
+                            title="Klik untuk memperbesar foto"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={url} alt={`Foto layanan ${idx + 1}`} className="w-full h-full object-cover" />
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
 
@@ -1216,29 +1499,214 @@ export default function LayananBkPage() {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Uraian / Kronologi / Hasil Konseling *
+                  Analisis dan Sintesis (Uraian / Data Klien) *
                 </label>
                 <textarea
                   rows={3}
                   required
                   value={formData.deskripsi}
                   onChange={(e) => setFormData({ ...formData, deskripsi: e.target.value })}
-                  placeholder="Tuliskan detail topik, permasalahan, atau hasil konseling..."
+                  placeholder="Tuliskan detail topik, permasalahan, atau hasil proses konseling..."
                   className="w-full px-3.5 py-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-100 resize-none transition-colors"
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Tindak Lanjut / Kesepakatan (Opsional)
-                </label>
-                <textarea
-                  rows={2}
-                  value={formData.tindakan}
-                  onChange={(e) => setFormData({ ...formData, tindakan: e.target.value })}
-                  placeholder="Contoh: Pendampingan lanjutan minggu depan, surat pernyataan, hubungi orang tua..."
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-100 resize-none transition-colors"
-                />
+              {/* Detail Tambahan Laporan PDF */}
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3.5">
+                <div className="text-xs font-bold text-teal-700 uppercase tracking-wider flex items-center gap-1.5">
+                  <FileText size={14} /> Rincian Laporan Pelaksanaan Layanan (Untuk Cetak PDF)
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                      Pertemuan ke-
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={formData.pertemuan_ke}
+                      onChange={(e) => setFormData({ ...formData, pertemuan_ke: Math.max(1, parseInt(e.target.value, 10) || 1) })}
+                      className="w-full px-3 py-2 bg-white border-2 border-slate-300 rounded-xl text-sm font-bold text-slate-800 outline-none focus:border-teal-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                      Waktu / Durasi
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.waktu}
+                      onChange={(e) => setFormData({ ...formData, waktu: e.target.value })}
+                      placeholder="Contoh: 40 menit"
+                      className="w-full px-3 py-2 bg-white border-2 border-slate-300 rounded-xl text-sm font-semibold text-slate-800 outline-none focus:border-teal-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                      Bidang Layanan
+                    </label>
+                    <select
+                      value={formData.bidang_layanan}
+                      onChange={(e) => setFormData({ ...formData, bidang_layanan: e.target.value })}
+                      className="w-full px-3 py-2 bg-white border-2 border-slate-300 rounded-xl text-sm font-bold text-slate-800 outline-none focus:border-teal-500"
+                    >
+                      {BK_BIDANG_LAYANAN_LIST.map((b) => (
+                        <option key={b} value={b}>
+                          {b}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                      Pendekatan &amp; Teknik Konseling
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.pendekatan}
+                      onChange={(e) => setFormData({ ...formData, pendekatan: e.target.value })}
+                      placeholder="Contoh: Realita (WDEP) / CBT / Client-Centered"
+                      className="w-full px-3 py-2 bg-white border-2 border-slate-300 rounded-xl text-sm font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:border-teal-500"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                        Semester
+                      </label>
+                      <select
+                        value={formData.semester}
+                        onChange={(e) => setFormData({ ...formData, semester: e.target.value })}
+                        className="w-full px-2 py-2 bg-white border-2 border-slate-300 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-teal-500"
+                      >
+                        <option value="GANJIL">GANJIL</option>
+                        <option value="GENAP">GENAP</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                        Th. Ajaran
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.tahun_ajaran}
+                        onChange={(e) => setFormData({ ...formData, tahun_ajaran: e.target.value })}
+                        placeholder="2026/2027"
+                        className="w-full px-2 py-2 bg-white border-2 border-slate-300 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-teal-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                    Diagnosis (Masalah dan sebab-sebabnya)
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.diagnosis}
+                    onChange={(e) => setFormData({ ...formData, diagnosis: e.target.value })}
+                    placeholder="Contoh: Telat datang ke sekolah karena kurang disiplin tidur..."
+                    className="w-full px-3 py-2 bg-white border-2 border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-teal-500"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                      Alternatif Pemecahan Masalah
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={formData.tindakan}
+                      onChange={(e) => setFormData({ ...formData, tindakan: e.target.value })}
+                      placeholder="Langkah pemecahan masalah / kesepakatan bersama siswa..."
+                      className="w-full px-3 py-2 bg-white border-2 border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-teal-500 resize-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                      Follow Up
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={formData.follow_up}
+                      onChange={(e) => setFormData({ ...formData, follow_up: e.target.value })}
+                      placeholder="Contoh: Pemantauan / Evaluasi minggu depan..."
+                      className="w-full px-3 py-2 bg-white border-2 border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-teal-500 resize-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Upload Foto Kegiatan (Dikompres Otomatis) */}
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <label className="text-[11px] font-bold text-slate-600 uppercase flex items-center gap-1.5">
+                      <Camera size={13} /> Foto Kegiatan (Maks. 4 Foto, Otomatis Kompres Tajam)
+                    </label>
+                    {photoItems.length < 4 && (
+                      <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-lg cursor-pointer shadow-xs transition-colors">
+                        <Upload size={13} />
+                        {compressingPhotos ? "Mengompres..." : "Tambah Foto"}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          disabled={compressingPhotos}
+                          onChange={handleSelectPhotoFiles}
+                          className="hidden"
+                        />
+                      </label>
+                    )}
+                  </div>
+
+                  {photoItems.length === 0 ? (
+                    <label className="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed border-slate-300 bg-white hover:border-teal-400 cursor-pointer transition-colors text-center">
+                      <ImageIcon size={24} className="text-slate-400 mb-1" />
+                      <span className="text-xs font-semibold text-slate-600">
+                        Klik untuk unggah 1–4 foto kegiatan layanan
+                      </span>
+                      <span className="text-[11px] text-slate-400">
+                        Ukuran foto HP besar otomatis dikompres rapi tanpa mengurangi ketajaman
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        disabled={compressingPhotos}
+                        onChange={handleSelectPhotoFiles}
+                        className="hidden"
+                      />
+                    </label>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      {photoItems.map((p, idx) => (
+                        <div
+                          key={`photo-preview-${idx}`}
+                          className="relative rounded-xl overflow-hidden border border-slate-300 bg-white shadow-xs group"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={p.preview} alt={`Preview ${idx + 1}`} className="w-full h-24 object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => handleRemovePhotoItem(idx)}
+                            className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-600 text-white flex items-center justify-center shadow hover:bg-rose-700"
+                            title="Hapus foto ini"
+                          >
+                            <X size={13} />
+                          </button>
+                          <div className="px-2 py-1 text-[10px] font-semibold text-slate-500 bg-slate-50 truncate">
+                            {p.infoText}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
@@ -1430,6 +1898,196 @@ export default function LayananBkPage() {
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal Pengaturan Kop Surat & TTD Kepala Sekolah PDF */}
+      {isKopModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in"
+          onClick={() => !savingKop && setIsKopModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto border border-slate-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50 sticky top-0 z-10">
+              <div>
+                <h3 className="font-bold text-slate-800 text-lg">Pengaturan Kop Surat &amp; TTD PDF</h3>
+                <p className="text-xs text-slate-500">
+                  Digunakan pada cetakan Laporan Pelaksanaan Layanan BK (halaman 1 &amp; 2).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => !savingKop && setIsKopModalOpen(false)}
+                className="w-8 h-8 rounded-full hover:bg-slate-200 flex items-center justify-center text-slate-500"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveKop} className="p-5 space-y-4">
+              {/* Upload Logo Kop */}
+              <div className="flex items-center gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="w-16 h-16 rounded-xl bg-white border border-slate-300 flex items-center justify-center overflow-hidden shrink-0">
+                  {kopLogoPreview ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={kopLogoPreview} alt="Logo Kop" className="w-full h-full object-contain p-1" />
+                  ) : (
+                    <ImageIcon size={24} className="text-slate-300" />
+                  )}
+                </div>
+                <div className="flex-1 space-y-1.5">
+                  <div className="text-xs font-bold text-slate-700">Logo Kop Surat (Pemprov Jatim / Sekolah)</div>
+                  <div className="flex flex-wrap gap-2">
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-lg cursor-pointer">
+                      <Upload size={13} /> Pilih Logo
+                      <input type="file" accept="image/*" onChange={handleKopLogoChange} className="hidden" />
+                    </label>
+                    {kopLogoPreview && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setKopLogoFile(null);
+                          setKopLogoPreview(null);
+                          setRemoveKopLogo(true);
+                        }}
+                        className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold rounded-lg border border-rose-200"
+                      >
+                        Hapus Logo
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">Instansi / Pemprov</label>
+                  <input
+                    type="text"
+                    value={kopForm.instansi}
+                    onChange={(e) => setKopForm({ ...kopForm, instansi: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm font-semibold text-slate-800 outline-none focus:bg-white focus:border-teal-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">Dinas</label>
+                  <input
+                    type="text"
+                    value={kopForm.dinas}
+                    onChange={(e) => setKopForm({ ...kopForm, dinas: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm font-semibold text-slate-800 outline-none focus:bg-white focus:border-teal-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">Nama Sekolah</label>
+                <input
+                  type="text"
+                  value={kopForm.nama_sekolah}
+                  onChange={(e) => setKopForm({ ...kopForm, nama_sekolah: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm font-bold text-slate-800 outline-none focus:bg-white focus:border-teal-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">Alamat Lengkap</label>
+                <input
+                  type="text"
+                  value={kopForm.alamat}
+                  onChange={(e) => setKopForm({ ...kopForm, alamat: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm text-slate-800 outline-none focus:bg-white focus:border-teal-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">Pos-el &amp; Laman</label>
+                  <input
+                    type="text"
+                    value={kopForm.kontak}
+                    onChange={(e) => setKopForm({ ...kopForm, kontak: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm text-slate-800 outline-none focus:bg-white focus:border-teal-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">Kota TTD</label>
+                  <input
+                    type="text"
+                    value={kopForm.kota}
+                    onChange={(e) => setKopForm({ ...kopForm, kota: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm font-semibold text-slate-800 outline-none focus:bg-white focus:border-teal-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">Nama Kepala Sekolah</label>
+                  <input
+                    type="text"
+                    value={kopForm.nama_kepsek}
+                    onChange={(e) => setKopForm({ ...kopForm, nama_kepsek: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm font-semibold text-slate-800 outline-none focus:bg-white focus:border-teal-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">NIP Kepala Sekolah</label>
+                  <input
+                    type="text"
+                    value={kopForm.nip_kepsek}
+                    onChange={(e) => setKopForm({ ...kopForm, nip_kepsek: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm font-semibold text-slate-800 outline-none focus:bg-white focus:border-teal-500"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  disabled={savingKop}
+                  onClick={() => setIsKopModalOpen(false)}
+                  className="px-4 py-2 rounded-xl font-bold text-sm text-slate-600 bg-slate-100 hover:bg-slate-200"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingKop}
+                  className="px-5 py-2 rounded-xl font-bold text-sm text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50"
+                >
+                  {savingKop ? "Menyimpan..." : "Simpan Pengaturan Kop"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Lightbox Preview Foto Kegiatan */}
+      {lightboxUrl && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm"
+          onClick={() => setLightboxUrl(null)}
+        >
+          <div className="relative max-w-4xl w-full flex flex-col items-center" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setLightboxUrl(null)}
+              className="self-end mb-2 px-3 py-1.5 rounded-xl bg-white/90 text-slate-900 font-bold text-xs flex items-center gap-1 hover:bg-white"
+            >
+              <X size={15} /> Tutup
+            </button>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={lightboxUrl}
+              alt="Pratinjau Foto Layanan BK"
+              className="max-h-[82vh] max-w-full rounded-2xl shadow-2xl border border-white/20 object-contain bg-black"
+            />
           </div>
         </div>
       )}

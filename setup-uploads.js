@@ -7,7 +7,7 @@ const persistentDir = path.join(process.cwd(), '..', 'jurnalku_uploads');
 const targetDir = path.join(process.cwd(), 'public', 'uploads');
 const persistentEnv = path.join(process.cwd(), '..', '.env.jurnalku');
 const targetEnv = path.join(process.cwd(), '.env');
-const subFolders = ['guru', 'siswa', 'rpp', 'informasi'];
+const subFolders = ['guru', 'siswa', 'rpp', 'informasi', 'layanan-bk', 'sekolah'];
 
 // --- 1. SETUP UPLOADS ---
 if (!fs.existsSync(persistentDir)) {

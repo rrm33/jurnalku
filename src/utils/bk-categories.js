@@ -13,6 +13,8 @@ export const BK_KATEGORI_LIST = [
 
 export const BK_STATUS_LIST = ["Dijadwalkan", "Proses", "Perlu Tindak Lanjut", "Selesai"];
 
+export const BK_BIDANG_LAYANAN_LIST = ["PRIBADI", "SOSIAL", "BELAJAR", "KARIER"];
+
 export const BK_KATEGORI_META = {
   "Konseling Individu": {
     badge: "bg-teal-50 text-teal-700 border-teal-200",
