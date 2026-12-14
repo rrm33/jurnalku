@@ -27,7 +27,10 @@ export async function GET(request) {
     if (kelasId) {
       const parsedKelasId = parseInt(kelasId);
       if (!Number.isNaN(parsedKelasId)) {
-        where.siswa = { kelas_id: parsedKelasId };
+        where.OR = [
+          { kelas_id: parsedKelasId },
+          { siswa: { kelas_id: parsedKelasId } },
+        ];
       }
     }
     if (startDate || endDate) {
@@ -48,6 +51,7 @@ export async function GET(request) {
               kelas: { select: { nama: true } },
             },
           },
+          kelas: { select: { nama: true } },
           guru: { select: { nama: true } },
         },
         orderBy: [{ tanggal: "desc" }, { created_at: "desc" }],
@@ -61,12 +65,14 @@ export async function GET(request) {
       ? rawList.filter((item) => {
           const nama = item.siswa?.nama?.toLowerCase() || "";
           const nisn = item.siswa?.nisn?.toLowerCase() || "";
+          const kelasNama = item.kelas?.nama?.toLowerCase() || "";
           const judul = item.judul?.toLowerCase() || "";
           const deskripsi = item.deskripsi?.toLowerCase() || "";
           const tindakan = item.tindakan?.toLowerCase() || "";
           return (
             nama.includes(search) ||
             nisn.includes(search) ||
+            kelasNama.includes(search) ||
             judul.includes(search) ||
             deskripsi.includes(search) ||
             tindakan.includes(search)
@@ -150,7 +156,9 @@ export async function GET(request) {
       return [
         String(idx + 1),
         tgl,
-        `${c.siswa?.nama || "-"}\n(${c.siswa?.kelas?.nama || "-"} / ${c.siswa?.nisn || "-"})`,
+        c.siswa
+          ? `${c.siswa.nama || "-"}\n(${c.siswa.kelas?.nama || "-"} / ${c.siswa.nisn || "-"})`
+          : `Kelas ${c.kelas?.nama || "-"}\n(Bimbingan Klasikal)`,
         c.kategori,
         `${c.judul}\n${c.deskripsi}`,
         c.tindakan || "-",

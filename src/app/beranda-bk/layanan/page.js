@@ -69,6 +69,7 @@ export default function LayananBkPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selectedSiswaList, setSelectedSiswaList] = useState([]);
+  const [selectedKelasId, setSelectedKelasId] = useState("");
   const [formData, setFormData] = useState({
     id: null,
     kategori: "Konseling Individu",
@@ -187,7 +188,8 @@ export default function LayananBkPage() {
   const filteredCatatan = useMemo(() => {
     const q = search.trim().toLowerCase();
     return catatanList.filter((item) => {
-      const matchKelas = !filterKelas || String(item.siswa?.kelas_id) === String(filterKelas);
+      const itemKelasId = item.kelas_id || item.siswa?.kelas_id;
+      const matchKelas = !filterKelas || String(itemKelasId || "") === String(filterKelas);
       const matchKat = !filterKategori || item.kategori === filterKategori;
       const matchStatus = !filterStatus || item.status === filterStatus;
 
@@ -202,6 +204,7 @@ export default function LayananBkPage() {
         !q ||
         item.siswa?.nama?.toLowerCase().includes(q) ||
         item.siswa?.nisn?.toLowerCase().includes(q) ||
+        item.kelas?.nama?.toLowerCase().includes(q) ||
         item.judul?.toLowerCase().includes(q) ||
         item.deskripsi?.toLowerCase().includes(q) ||
         item.tindakan?.toLowerCase().includes(q);
@@ -313,6 +316,7 @@ export default function LayananBkPage() {
 
   const openAddModal = (defaultStatus = "Selesai") => {
     setSelectedSiswaList([]);
+    setSelectedKelasId("");
     setInlineQuery("");
     setIsAutocompleteOpen(false);
     setFormData({
@@ -330,6 +334,7 @@ export default function LayananBkPage() {
 
   const openEditModal = (item, forceComplete = false) => {
     setSelectedSiswaList(item.siswa ? [item.siswa] : []);
+    setSelectedKelasId(item.kelas_id ? String(item.kelas_id) : "");
     setInlineQuery("");
     setIsAutocompleteOpen(false);
     setFormData({
@@ -387,7 +392,13 @@ export default function LayananBkPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    if (selectedSiswaList.length === 0) {
+    const isKlasikal = formData.kategori === "Bimbingan Klasikal";
+    if (isKlasikal) {
+      if (!selectedKelasId) {
+        Swal.fire("Pilih Kelas", "Silakan pilih kelas sasaran Bimbingan Klasikal terlebih dahulu.", "warning");
+        return;
+      }
+    } else if (selectedSiswaList.length === 0) {
       Swal.fire("Pilih Siswa", "Silakan cari atau pilih minimal satu siswa terlebih dahulu.", "warning");
       return;
     }
@@ -395,7 +406,8 @@ export default function LayananBkPage() {
     setSaving(true);
     const res = await saveLayananBkBatch({
       ...formData,
-      siswa_ids: selectedSiswaList.map((s) => s.id),
+      siswa_ids: isKlasikal ? [] : selectedSiswaList.map((s) => s.id),
+      kelas_id: isKlasikal ? selectedKelasId : null,
     });
     setSaving(false);
 
@@ -415,9 +427,12 @@ export default function LayananBkPage() {
   };
 
   const handleDelete = (item) => {
+    const targetLabel = item.siswa?.nama
+      ? `milik ${item.siswa.nama}`
+      : `untuk Kelas ${item.kelas?.nama || "-"}`;
     Swal.fire({
       title: "Hapus Catatan Layanan?",
-      text: `Catatan "${item.judul}" milik ${item.siswa?.nama || "siswa"} akan dihapus permanen.`,
+      text: `Catatan "${item.judul}" ${targetLabel} akan dihapus permanen.`,
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: "#e11d48",
@@ -703,29 +718,40 @@ export default function LayananBkPage() {
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
                     <div className="space-y-1.5">
-                      {/* Student identity chip */}
+                      {/* Student / Class identity chip */}
                       <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          onClick={() => router.push(getStudentCatatanPath(item.siswa_id))}
-                          className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-800 hover:text-teal-700 font-bold text-xs transition-colors"
-                          title="Buka buku catatan BK siswa ini"
-                        >
-                          <span>{item.siswa?.nama || "-"}</span>
-                          <span className="text-slate-400">•</span>
-                          <span className="text-slate-600">{item.siswa?.kelas?.nama || "-"}</span>
-                          <ExternalLink size={12} />
-                        </button>
+                        {item.siswa ? (
+                          <>
+                            <button
+                              onClick={() => router.push(getStudentCatatanPath(item.siswa_id))}
+                              className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-800 hover:text-teal-700 font-bold text-xs transition-colors"
+                              title="Buka buku catatan BK siswa ini"
+                            >
+                              <span>{item.siswa.nama}</span>
+                              <span className="text-slate-400">•</span>
+                              <span className="text-slate-600">{item.siswa.kelas?.nama || "-"}</span>
+                              <ExternalLink size={12} />
+                            </button>
 
-                        {item.siswa?.hp_ortu && (
-                          <a
-                            href={getWaLink(item.siswa.hp_ortu)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold border border-emerald-200 transition-colors"
-                            title={`WA Orang Tua: ${item.siswa.hp_ortu}`}
-                          >
-                            <PhoneCall size={11} /> WA Ortu
-                          </a>
+                            {item.siswa.hp_ortu && (
+                              <a
+                                href={getWaLink(item.siswa.hp_ortu)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold border border-emerald-200 transition-colors"
+                                title={`WA Orang Tua: ${item.siswa.hp_ortu}`}
+                              >
+                                <PhoneCall size={11} /> WA Ortu
+                              </a>
+                            )}
+                          </>
+                        ) : (
+                          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-xs">
+                            <Users size={13} />
+                            <span>Kelas {item.kelas?.nama || "-"}</span>
+                            <span className="text-indigo-400">•</span>
+                            <span>Layanan Klasikal</span>
+                          </span>
                         )}
                       </div>
 
@@ -962,110 +988,132 @@ export default function LayananBkPage() {
             </div>
 
             <form onSubmit={handleSave} className="p-5 md:p-6 space-y-5 bg-white">
-              {/* Hybrid Student Selector */}
+              {/* Target Selector: Class dropdown for Bimbingan Klasikal OR Hybrid Student Selector */}
               <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2.5">
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  Siswa Terkait * {selectedSiswaList.length > 0 && `(${selectedSiswaList.length} dipilih)`}
-                </label>
+                {formData.kategori === "Bimbingan Klasikal" ? (
+                  <>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                      Kelas Sasaran (Bimbingan Klasikal) *
+                    </label>
+                    <select
+                      value={selectedKelasId}
+                      onChange={(e) => setSelectedKelasId(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-white border-2 border-slate-300 rounded-xl text-sm font-bold text-slate-800 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100 transition-colors"
+                    >
+                      <option value="">-- Pilih Kelas --</option>
+                      {kelasList.map((k) => (
+                        <option key={k.id} value={String(k.id)}>
+                          {k.nama}
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                ) : (
+                  <>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                      Siswa Terkait * {selectedSiswaList.length > 0 && `(${selectedSiswaList.length} dipilih)`}
+                    </label>
 
-                {/* Selected Student Chips */}
-                {selectedSiswaList.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {selectedSiswaList.map((s) => (
-                      <div
-                        key={s.id}
-                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-300 text-teal-800 text-xs font-bold shadow-xs"
-                      >
-                        <span>
-                          {s.nama} ({s.kelas?.nama || "-"})
-                        </span>
-                        {!formData.id && (
+                    {/* Selected Student Chips */}
+                    {selectedSiswaList.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {selectedSiswaList.map((s) => (
+                          <div
+                            key={s.id}
+                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-300 text-teal-800 text-xs font-bold shadow-xs"
+                          >
+                            <span>
+                              {s.nama} ({s.kelas?.nama || "-"})
+                            </span>
+                            {!formData.id && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setSelectedSiswaList((prev) => prev.filter((item) => item.id !== s.id))
+                                }
+                                className="text-teal-500 hover:text-rose-600 transition-colors"
+                                title="Hapus siswa ini dari pilihan"
+                              >
+                                <X size={14} />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Hybrid Row: Autocomplete Ketik Langsung + Tombol Pilih dari Daftar */}
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <div className="relative flex-1">
+                        <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+                        <input
+                          type="text"
+                          value={inlineQuery}
+                          onFocus={() => setIsAutocompleteOpen(true)}
+                          onBlur={() => setTimeout(() => setIsAutocompleteOpen(false), 180)}
+                          onChange={(e) => {
+                            setInlineQuery(e.target.value);
+                            setIsAutocompleteOpen(true);
+                          }}
+                          placeholder={
+                            selectedSiswaList.length > 0 && !formData.id
+                              ? "Ketik untuk tambah siswa lain (opsional)..."
+                              : "Ketik nama atau NISN siswa..."
+                          }
+                          className="w-full pl-9 pr-8 py-2.5 bg-white border-2 border-slate-300 rounded-xl text-sm font-medium text-slate-800 placeholder:text-slate-400 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100 transition-colors"
+                        />
+                        {inlineQuery && (
                           <button
                             type="button"
-                            onClick={() =>
-                              setSelectedSiswaList((prev) => prev.filter((item) => item.id !== s.id))
-                            }
-                            className="text-teal-500 hover:text-rose-600 transition-colors"
-                            title="Hapus siswa ini dari pilihan"
+                            onClick={() => setInlineQuery("")}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                           >
                             <X size={14} />
                           </button>
                         )}
-                      </div>
-                    ))}
-                  </div>
-                )}
 
-                {/* Hybrid Row: Autocomplete Ketik Langsung + Tombol Pilih dari Daftar */}
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <div className="relative flex-1">
-                    <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
-                    <input
-                      type="text"
-                      value={inlineQuery}
-                      onFocus={() => setIsAutocompleteOpen(true)}
-                      onBlur={() => setTimeout(() => setIsAutocompleteOpen(false), 180)}
-                      onChange={(e) => {
-                        setInlineQuery(e.target.value);
-                        setIsAutocompleteOpen(true);
-                      }}
-                      placeholder={
-                        selectedSiswaList.length > 0 && !formData.id
-                          ? "Ketik untuk tambah siswa lain (opsional)..."
-                          : "Ketik nama atau NISN siswa..."
-                      }
-                      className="w-full pl-9 pr-8 py-2.5 bg-white border-2 border-slate-300 rounded-xl text-sm font-medium text-slate-800 placeholder:text-slate-400 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100 transition-colors"
-                    />
-                    {inlineQuery && (
-                      <button
-                        type="button"
-                        onClick={() => setInlineQuery("")}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                      >
-                        <X size={14} />
-                      </button>
-                    )}
-
-                    {/* Instant Autocomplete Dropdown */}
-                    {isAutocompleteOpen && inlineQuery.trim() !== "" && (
-                      <div className="absolute left-0 right-0 top-full mt-1 bg-white border-2 border-slate-300 rounded-xl shadow-xl z-30 max-h-60 overflow-y-auto divide-y divide-slate-100">
-                        {inlineSuggestions.length === 0 ? (
-                          <div className="p-3 text-xs text-slate-500 text-center">
-                            Siswa tidak ditemukan. Coba tombol &ldquo;Pilih dari Daftar&rdquo;.
-                          </div>
-                        ) : (
-                          inlineSuggestions.map((s) => (
-                            <button
-                              key={s.id}
-                              type="button"
-                              onMouseDown={(e) => {
-                                e.preventDefault();
-                                handleSelectInlineSiswa(s);
-                              }}
-                              className="w-full px-3.5 py-2.5 text-left hover:bg-teal-50 flex items-center justify-between gap-2 transition-colors"
-                            >
-                              <div>
-                                <div className="text-sm font-bold text-slate-800">{s.nama}</div>
-                                <div className="text-[11px] text-slate-500">NISN: {s.nisn}</div>
+                        {/* Instant Autocomplete Dropdown */}
+                        {isAutocompleteOpen && inlineQuery.trim() !== "" && (
+                          <div className="absolute left-0 right-0 top-full mt-1 bg-white border-2 border-slate-300 rounded-xl shadow-xl z-30 max-h-60 overflow-y-auto divide-y divide-slate-100">
+                            {inlineSuggestions.length === 0 ? (
+                              <div className="p-3 text-xs text-slate-500 text-center">
+                                Siswa tidak ditemukan. Coba tombol &ldquo;Pilih dari Daftar&rdquo;.
                               </div>
-                              <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold shrink-0">
-                                {s.kelas?.nama || "-"}
-                              </span>
-                            </button>
-                          ))
+                            ) : (
+                              inlineSuggestions.map((s) => (
+                                <button
+                                  key={s.id}
+                                  type="button"
+                                  onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    handleSelectInlineSiswa(s);
+                                  }}
+                                  className="w-full px-3.5 py-2.5 text-left hover:bg-teal-50 flex items-center justify-between gap-2 transition-colors"
+                                >
+                                  <div>
+                                    <div className="text-sm font-bold text-slate-800">{s.nama}</div>
+                                    <div className="text-[11px] text-slate-500">NISN: {s.nisn}</div>
+                                  </div>
+                                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold shrink-0">
+                                    {s.kelas?.nama || "-"}
+                                  </span>
+                                </button>
+                              ))
+                            )}
+                          </div>
                         )}
                       </div>
-                    )}
-                  </div>
 
-                  <button
-                    type="button"
-                    onClick={openStudentPicker}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl shrink-0 transition-colors shadow-sm"
-                  >
-                    <Users size={15} /> Pilih dari Daftar
-                  </button>
-                </div>
+                      <button
+                        type="button"
+                        onClick={openStudentPicker}
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl shrink-0 transition-colors shadow-sm"
+                      >
+                        <Users size={15} /> Pilih dari Daftar
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Kategori & Tanggal */}

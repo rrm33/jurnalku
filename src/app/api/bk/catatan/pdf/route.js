@@ -19,21 +19,25 @@ export async function GET(request) {
       return NextResponse.json({ message: "Parameter siswaId tidak valid." }, { status: 400 });
     }
 
-    const [siswa, catatanList] = await Promise.all([
-      prisma.siswa.findUnique({
-        where: { id: siswaId },
-        include: { kelas: true },
-      }),
-      prisma.catatanBk.findMany({
-        where: { siswa_id: siswaId },
-        include: { guru: { select: { nama: true } } },
-        orderBy: [{ tanggal: "desc" }, { created_at: "desc" }],
-      }),
-    ]);
+    const siswa = await prisma.siswa.findUnique({
+      where: { id: siswaId },
+      include: { kelas: true },
+    });
 
     if (!siswa) {
       return NextResponse.json({ message: "Siswa tidak ditemukan." }, { status: 404 });
     }
+
+    const catatanList = await prisma.catatanBk.findMany({
+      where: {
+        OR: [{ siswa_id: siswaId }, { kelas_id: siswa.kelas_id }],
+      },
+      include: {
+        guru: { select: { nama: true } },
+        kelas: { select: { nama: true } },
+      },
+      orderBy: [{ tanggal: "desc" }, { created_at: "desc" }],
+    });
 
     const poinPelanggaran = catatanList
       .filter((c) => c.kategori === "Pelanggaran")
@@ -102,7 +106,7 @@ export async function GET(request) {
       return [
         idx + 1,
         tgl,
-        c.kategori,
+        c.kelas_id && !c.siswa_id ? `${c.kategori} (Klasikal ${c.kelas?.nama || ""})` : c.kategori,
         `${c.judul}\n${c.deskripsi}`,
         c.tindakan || "-",
         poinText,

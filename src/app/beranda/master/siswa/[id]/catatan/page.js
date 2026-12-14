@@ -436,20 +436,28 @@ function CatatanBkSiswaContent() {
                   </div>
 
                   <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => openEditModal(item)}
-                      className="p-2 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
-                      title="Edit Catatan"
-                    >
-                      <Edit2 size={16} />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(item.id)}
-                      className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                      title="Hapus Catatan"
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                    {item.kelas_id && !item.siswa_id ? (
+                      <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold">
+                        Klasikal Kelas {item.kelas?.nama || ""}
+                      </span>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => openEditModal(item)}
+                          className="p-2 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                          title="Edit Catatan"
+                        >
+                          <Edit2 size={16} />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(item.id)}
+                          className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          title="Hapus Catatan"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
 

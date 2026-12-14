@@ -27,9 +27,15 @@ export async function getCatatanBkBySiswa(siswaId) {
     }
 
     const catatanList = await prisma.catatanBk.findMany({
-      where: { siswa_id: parsedSiswaId },
+      where: {
+        OR: [
+          { siswa_id: parsedSiswaId },
+          { kelas_id: siswa.kelas_id },
+        ],
+      },
       include: {
         guru: { select: { id: true, nama: true, role: true } },
+        kelas: { select: { id: true, nama: true } },
       },
       orderBy: [{ tanggal: "desc" }, { created_at: "desc" }],
     });
@@ -154,6 +160,7 @@ export async function getLayananBkOverview() {
               kelas: { select: { id: true, nama: true } },
             },
           },
+          kelas: { select: { id: true, nama: true } },
           guru: { select: { id: true, nama: true, role: true } },
         },
         orderBy: [{ tanggal: "desc" }, { created_at: "desc" }],
@@ -211,6 +218,57 @@ export async function saveLayananBkBatch(data) {
       return { success: false, message: "Kategori, judul, dan deskripsi layanan wajib diisi." };
     }
 
+    const isKlasikalKelas = kategori === "Bimbingan Klasikal" && data.kelas_id !== undefined && data.kelas_id !== null && String(data.kelas_id).trim() !== "";
+
+    if (isKlasikalKelas) {
+      const parsedKelasId = parseInt(data.kelas_id, 10);
+      if (Number.isNaN(parsedKelasId)) {
+        return { success: false, message: "Pilih kelas sasaran terlebih dahulu." };
+      }
+
+      if (data.id) {
+        await prisma.catatanBk.update({
+          where: { id: parseInt(data.id) },
+          data: {
+            siswa_id: null,
+            kelas_id: parsedKelasId,
+            guru_id: parseInt(session.id),
+            kategori,
+            judul,
+            deskripsi,
+            poin,
+            tindakan,
+            status,
+            tanggal: validTanggal,
+          },
+        });
+      } else {
+        await prisma.catatanBk.create({
+          data: {
+            siswa_id: null,
+            kelas_id: parsedKelasId,
+            guru_id: parseInt(session.id),
+            kategori,
+            judul,
+            deskripsi,
+            poin,
+            tindakan,
+            status,
+            tanggal: validTanggal,
+          },
+        });
+      }
+
+      revalidatePath("/beranda-bk/layanan");
+      revalidatePath("/beranda/layanan-bk");
+      revalidatePath("/beranda-bk");
+
+      return {
+        success: true,
+        message: data.id ? "Layanan Bimbingan Klasikal berhasil diperbarui." : "Layanan Bimbingan Klasikal berhasil disimpan.",
+      };
+    }
+
     if (data.id) {
       const parsedSiswaId = parseInt(data.siswa_ids?.[0] ?? data.siswa_id);
       if (Number.isNaN(parsedSiswaId)) {
@@ -221,6 +279,7 @@ export async function saveLayananBkBatch(data) {
         where: { id: parseInt(data.id) },
         data: {
           siswa_id: parsedSiswaId,
+          kelas_id: null,
           guru_id: parseInt(session.id),
           kategori,
           judul,

@@ -85,10 +85,11 @@ model AjuanProfilSiswa {
 }
 
 model Kelas {
-  id         Int      @id @default(autoincrement())
+  id         Int         @id @default(autoincrement())
   nama       String
   siswa      Siswa[]
   rpps       Rpp[]
+  catatanBk  CatatanBk[]
 }
 
 model Mapel {
@@ -244,7 +245,8 @@ model PushSubscription {
 
 model CatatanBk {
   id         Int      @id @default(autoincrement())
-  siswa_id   Int
+  siswa_id   Int?
+  kelas_id   Int?
   guru_id    Int
   kategori   String
   judul      String
@@ -256,7 +258,8 @@ model CatatanBk {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
-  siswa      Siswa    @relation(fields: [siswa_id], references: [id], onDelete: Cascade)
+  siswa      Siswa?   @relation(fields: [siswa_id], references: [id], onDelete: Cascade)
+  kelas      Kelas?   @relation(fields: [kelas_id], references: [id], onDelete: Cascade)
   guru       Guru     @relation(fields: [guru_id], references: [id])
 }
 

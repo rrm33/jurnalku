@@ -212,12 +212,16 @@ export default function DashboardBkPage() {
               {stats.upcomingAgendas.map((item) => (
                 <button
                   key={item.id}
-                  onClick={() => router.push(`/beranda-bk/siswa/${item.siswa_id}/catatan`)}
+                  onClick={() =>
+                    router.push(item.siswa_id ? `/beranda-bk/siswa/${item.siswa_id}/catatan` : "/beranda-bk/layanan")
+                  }
                   className="w-full p-3 rounded-xl bg-slate-50 hover:bg-teal-50/70 border border-slate-100 hover:border-teal-200 text-left transition-colors"
                 >
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <span className="text-xs font-bold text-slate-800 truncate">
-                      {item.siswa?.nama || "-"} ({item.siswa?.kelas?.nama || "-"})
+                      {item.siswa
+                        ? `${item.siswa.nama || "-"} (${item.siswa.kelas?.nama || "-"})`
+                        : `Kelas ${item.kelas?.nama || "-"} (Klasikal)`}
                     </span>
                     <span
                       className={`px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${

@@ -156,6 +156,12 @@ export async function getBkDashboardStats() {
               kelas: { select: { nama: true } },
             },
           },
+          kelas: {
+            select: {
+              id: true,
+              nama: true,
+            },
+          },
         },
         orderBy: [{ tanggal: "asc" }, { created_at: "desc" }],
       }),
