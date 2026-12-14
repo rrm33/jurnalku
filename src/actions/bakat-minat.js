@@ -383,6 +383,12 @@ export async function seedBakatMinatTemplateButir(tesId) {
     }
 
     const existingCount = await prisma.bakatMinatButir.count({ where: { tes_id: parsedId } });
+    if (existingCount > 0) {
+      return {
+        success: false,
+        message: "Tes ini sudah memiliki butir pernyataan. Template RIASEC hanya dapat dimuat jika butir masih kosong agar tidak ganda.",
+      };
+    }
     await prisma.bakatMinatButir.createMany({
       data: BAKAT_MINAT_TEMPLATE_BUTIR.map((b, idx) => ({
         tes_id: parsedId,

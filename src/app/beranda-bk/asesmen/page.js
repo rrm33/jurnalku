@@ -422,15 +422,28 @@ export default function AsesmenBkPage() {
     });
   };
 
-  const handleSeedTemplate = async () => {
+  const handleSeedTemplate = () => {
     if (!selectedAngketId) return;
-    const res = await seedAkpdTemplateButir(selectedAngketId);
-    if (res.success) {
-      Swal.fire({ title: "Berhasil", text: res.message, icon: "success", timer: 1500, showConfirmButton: false });
-      await refreshDashboard(selectedAngketId);
-    } else {
-      Swal.fire("Gagal", res.message, "error");
-    }
+    Swal.fire({
+      title: "Muat 32 Butir Template Standar?",
+      text: "32 butir AKPD standar (4 bidang BK) akan ditambahkan ke angket ini.",
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonColor: "#4f46e5",
+      cancelButtonColor: "#64748b",
+      confirmButtonText: "Ya, Muat Template",
+      cancelButtonText: "Batal",
+    }).then(async (result) => {
+      if (result.isConfirmed) {
+        const res = await seedAkpdTemplateButir(selectedAngketId);
+        if (res.success) {
+          Swal.fire({ title: "Berhasil", text: res.message, icon: "success", timer: 1500, showConfirmButton: false });
+          await refreshDashboard(selectedAngketId);
+        } else {
+          Swal.fire("Gagal", res.message, "error");
+        }
+      }
+    });
   };
 
   const handleOpenPdf = () => {
@@ -830,12 +843,14 @@ export default function AsesmenBkPage() {
                     </div>
 
                     <div className="flex flex-wrap gap-2">
-                      <button
-                        onClick={handleSeedTemplate}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold transition-colors"
-                      >
-                        <Sparkles size={14} /> Muat 32 Butir Template Standar
-                      </button>
+                      {(angketDetail?.butirs?.length || 0) === 0 && (
+                        <button
+                          onClick={handleSeedTemplate}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold transition-colors"
+                        >
+                          <Sparkles size={14} /> Muat 32 Butir Template Standar
+                        </button>
+                      )}
                       <button
                         onClick={openAddButirModal}
                         className="inline-flex items-center gap-1.5 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold shadow-sm transition-colors"

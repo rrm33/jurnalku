@@ -384,6 +384,12 @@ export async function seedAkpdTemplateButir(angketId) {
     }
 
     const existingCount = await prisma.akpdButir.count({ where: { angket_id: parsedId } });
+    if (existingCount > 0) {
+      return {
+        success: false,
+        message: "Angket ini sudah memiliki butir pernyataan. Template standar hanya dapat dimuat jika butir masih kosong agar tidak ganda.",
+      };
+    }
     await prisma.akpdButir.createMany({
       data: AKPD_TEMPLATE_BUTIR.map((b, idx) => ({
         angket_id: parsedId,

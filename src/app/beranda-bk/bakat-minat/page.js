@@ -407,15 +407,28 @@ export default function BakatMinatBkPage() {
     });
   };
 
-  const handleSeedTemplate = async () => {
+  const handleSeedTemplate = () => {
     if (!selectedTesId) return;
-    const res = await seedBakatMinatTemplateButir(selectedTesId);
-    if (res.success) {
-      Swal.fire({ title: "Berhasil", text: res.message, icon: "success", timer: 1500, showConfirmButton: false });
-      await refreshDashboard(selectedTesId);
-    } else {
-      Swal.fire("Gagal", res.message, "error");
-    }
+    Swal.fire({
+      title: "Muat 30 Butir RIASEC Standar?",
+      text: "30 butir tes bakat minat RIASEC standar akan ditambahkan ke instrumen tes ini.",
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonColor: "#4f46e5",
+      cancelButtonColor: "#64748b",
+      confirmButtonText: "Ya, Muat Template",
+      cancelButtonText: "Batal",
+    }).then(async (result) => {
+      if (result.isConfirmed) {
+        const res = await seedBakatMinatTemplateButir(selectedTesId);
+        if (res.success) {
+          Swal.fire({ title: "Berhasil", text: res.message, icon: "success", timer: 1500, showConfirmButton: false });
+          await refreshDashboard(selectedTesId);
+        } else {
+          Swal.fire("Gagal", res.message, "error");
+        }
+      }
+    });
   };
 
   const handleOpenPdf = () => {
@@ -884,12 +897,14 @@ export default function BakatMinatBkPage() {
                     </select>
 
                     <div className="flex flex-wrap gap-2">
-                      <button
-                        onClick={handleSeedTemplate}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold transition-colors"
-                      >
-                        <Sparkles size={14} /> Muat 30 Butir RIASEC Standar
-                      </button>
+                      {(tesDetail?.butirs?.length || 0) === 0 && (
+                        <button
+                          onClick={handleSeedTemplate}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold transition-colors"
+                        >
+                          <Sparkles size={14} /> Muat 30 Butir RIASEC Standar
+                        </button>
+                      )}
                       <button
                         onClick={openAddButirModal}
                         className="inline-flex items-center gap-1.5 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold shadow-sm transition-colors"
