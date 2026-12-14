@@ -3,22 +3,16 @@
 import { useState, useEffect, Suspense } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { getCatatanBkBySiswa, saveCatatanBk, deleteCatatanBk } from "@/actions/catatan-bk";
+import { BK_KATEGORI_LIST, BK_STATUS_LIST, getBkKategoriMeta } from "@/utils/bk-categories";
 import {
   ArrowLeft, Plus, Edit2, Trash2, Award, AlertTriangle, MessageCircle,
   Home, PhoneCall, FileText, Printer, Search, X, Calendar, UserCheck, CheckCircle2, Clock
 } from "lucide-react";
 import Swal from "sweetalert2";
 
-const KATEGORI_LIST = [
-  "Pelanggaran",
-  "Prestasi",
-  "Bimbingan / Konseling",
-  "Home Visit",
-  "Pemanggilan Orang Tua",
-  "Lainnya",
-];
+const KATEGORI_LIST = BK_KATEGORI_LIST;
 
-const STATUS_LIST = ["Dijadwalkan", "Proses", "Perlu Tindak Lanjut", "Selesai"];
+const STATUS_LIST = BK_STATUS_LIST;
 
 function CatatanBkSiswaContent() {
   const params = useParams();
@@ -41,7 +35,7 @@ function CatatanBkSiswaContent() {
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
     id: null,
-    kategori: "Bimbingan / Konseling",
+    kategori: "Konseling Individu",
     judul: "",
     deskripsi: "",
     poin: 0,
@@ -106,7 +100,7 @@ function CatatanBkSiswaContent() {
     const todayWib = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
     setFormData({
       id: null,
-      kategori: "Bimbingan / Konseling",
+      kategori: "Konseling Individu",
       judul: "",
       deskripsi: "",
       poin: 0,
@@ -123,7 +117,7 @@ function CatatanBkSiswaContent() {
       : new Date().toISOString().slice(0, 10);
     setFormData({
       id: item.id,
-      kategori: item.kategori || "Bimbingan / Konseling",
+      kategori: item.kategori || "Konseling Individu",
       judul: item.judul || "",
       deskripsi: item.deskripsi || "",
       poin: item.poin || 0,
@@ -180,44 +174,24 @@ function CatatanBkSiswaContent() {
   };
 
   const getKategoriStyle = (kategori) => {
-    switch (kategori) {
-      case "Pelanggaran":
-        return {
-          badge: "bg-rose-50 text-rose-700 border-rose-200",
-          border: "border-l-rose-500",
-          icon: <AlertTriangle size={14} />,
-        };
-      case "Prestasi":
-        return {
-          badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
-          border: "border-l-emerald-500",
-          icon: <Award size={14} />,
-        };
-      case "Bimbingan / Konseling":
-        return {
-          badge: "bg-teal-50 text-teal-700 border-teal-200",
-          border: "border-l-teal-500",
-          icon: <MessageCircle size={14} />,
-        };
-      case "Home Visit":
-        return {
-          badge: "bg-purple-50 text-purple-700 border-purple-200",
-          border: "border-l-purple-500",
-          icon: <Home size={14} />,
-        };
-      case "Pemanggilan Orang Tua":
-        return {
-          badge: "bg-amber-50 text-amber-700 border-amber-200",
-          border: "border-l-amber-500",
-          icon: <PhoneCall size={14} />,
-        };
-      default:
-        return {
-          badge: "bg-slate-100 text-slate-700 border-slate-200",
-          border: "border-l-slate-400",
-          icon: <FileText size={14} />,
-        };
+    const meta = getBkKategoriMeta(kategori);
+    let icon = <FileText size={14} />;
+    if (kategori === "Pelanggaran") icon = <AlertTriangle size={14} />;
+    else if (kategori === "Prestasi") icon = <Award size={14} />;
+    else if (kategori === "Home Visit") icon = <Home size={14} />;
+    else if (kategori === "Pemanggilan Orang Tua") icon = <PhoneCall size={14} />;
+    else if (
+      kategori?.includes("Konseling") ||
+      kategori?.includes("Bimbingan") ||
+      kategori === "Konsultasi"
+    ) {
+      icon = <MessageCircle size={14} />;
     }
+    return {
+      badge: meta.badge,
+      border: meta.border,
+      icon,
+    };
   };
 
   if (loading) {
@@ -528,10 +502,10 @@ function CatatanBkSiswaContent() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit} className="p-6 space-y-4 bg-white">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     Tanggal *
                   </label>
                   <input
@@ -539,18 +513,18 @@ function CatatanBkSiswaContent() {
                     required
                     value={formData.tanggal}
                     onChange={(e) => setFormData({ ...formData, tanggal: e.target.value })}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:border-teal-400"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm font-medium text-slate-800 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-100 transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     Kategori *
                   </label>
                   <select
                     required
                     value={formData.kategori}
                     onChange={(e) => setFormData({ ...formData, kategori: e.target.value })}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:border-teal-400 bg-white"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm font-bold text-slate-800 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-100 transition-colors"
                   >
                     {KATEGORI_LIST.map((k) => (
                       <option key={k} value={k}>
@@ -563,7 +537,7 @@ function CatatanBkSiswaContent() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     Poin (Opsional, 0 jika konseling biasa)
                   </label>
                   <input
@@ -571,9 +545,9 @@ function CatatanBkSiswaContent() {
                     min="0"
                     value={formData.poin}
                     onChange={(e) => setFormData({ ...formData, poin: e.target.value })}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:border-teal-400"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm font-bold text-slate-800 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-100 transition-colors"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-slate-500 mt-1">
                     {formData.kategori === "Pelanggaran"
                       ? "Akan dihitung sebagai pengurang skor (-)."
                       : formData.kategori === "Prestasi"
@@ -582,14 +556,14 @@ function CatatanBkSiswaContent() {
                   </p>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     Status Penanganan *
                   </label>
                   <select
                     required
                     value={formData.status}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:border-teal-400 bg-white"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm font-bold text-slate-800 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-100 transition-colors"
                   >
                     {STATUS_LIST.map((s) => (
                       <option key={s} value={s}>
@@ -601,7 +575,7 @@ function CatatanBkSiswaContent() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Judul Catatan *
                 </label>
                 <input
@@ -610,12 +584,12 @@ function CatatanBkSiswaContent() {
                   value={formData.judul}
                   onChange={(e) => setFormData({ ...formData, judul: e.target.value })}
                   placeholder="Contoh: Terlambat masuk sekolah / Juara 1 LKS / Konseling Karir"
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:border-teal-400"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-100 transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Uraian / Kronologi / Isi Bimbingan *
                 </label>
                 <textarea
@@ -624,12 +598,12 @@ function CatatanBkSiswaContent() {
                   value={formData.deskripsi}
                   onChange={(e) => setFormData({ ...formData, deskripsi: e.target.value })}
                   placeholder="Tuliskan detail kronologi kejadian, hasil konseling, atau prestasi yang diraih..."
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:border-teal-400 resize-none"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-100 resize-none transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Tindak Lanjut / Kesepakatan (Opsional)
                 </label>
                 <textarea
@@ -637,7 +611,7 @@ function CatatanBkSiswaContent() {
                   value={formData.tindakan}
                   onChange={(e) => setFormData({ ...formData, tindakan: e.target.value })}
                   placeholder="Contoh: Surat pernyataan, pemanggilan orang tua, pendampingan berkala..."
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:border-teal-400 resize-none"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-100 resize-none transition-colors"
                 />
               </div>
 

@@ -6,6 +6,7 @@ import { getSessionClient } from "@/actions/auth";
 import { isStaffSession, isBkOrAdminSession } from "@/lib/session";
 import { computeAkpdAnalysis, parseTargetKelas } from "@/utils/akpd-template";
 import { computeBakatMinatAnalysis } from "@/utils/bakat-minat-template";
+import { BK_KATEGORI_LIST, getBkKategoriMeta } from "@/utils/bk-categories";
 
 export async function getDashboardStats() {
   noStore();
@@ -190,37 +191,19 @@ export async function getBkDashboardStats() {
       .filter((c) => c.kategori === "Pelanggaran")
       .reduce((acc, c) => acc + (c.poin || 0), 0);
 
-    const kategoriOrder = [
-      "Bimbingan / Konseling",
-      "Pelanggaran",
-      "Prestasi",
-      "Home Visit",
-      "Pemanggilan Orang Tua",
-      "Lainnya",
-    ];
-    const kategoriColors = {
-      "Bimbingan / Konseling": "#0d9488",
-      "Pelanggaran": "#e11d48",
-      "Prestasi": "#10b981",
-      "Home Visit": "#8b5cf6",
-      "Pemanggilan Orang Tua": "#f59e0b",
-      "Lainnya": "#64748b",
-    };
-    const kategoriShort = {
-      "Bimbingan / Konseling": "Konseling",
-      "Pelanggaran": "Pelanggaran",
-      "Prestasi": "Prestasi",
-      "Home Visit": "Home Visit",
-      "Pemanggilan Orang Tua": "Panggil Ortu",
-      "Lainnya": "Lainnya",
-    };
-
-    const layananPerKategori = kategoriOrder.map((kat) => ({
-      name: kategoriShort[kat],
-      fullName: kat,
-      total: allCatatan.filter((c) => c.kategori === kat).length,
-      color: kategoriColors[kat],
-    }));
+    const layananPerKategori = BK_KATEGORI_LIST.map((kat) => {
+      const meta = getBkKategoriMeta(kat);
+      const total = allCatatan.filter((c) => {
+        if (kat === "Konseling Individu" && c.kategori === "Bimbingan / Konseling") return true;
+        return c.kategori === kat;
+      }).length;
+      return {
+        name: meta.short,
+        fullName: kat,
+        total,
+        color: meta.color,
+      };
+    }).filter((item) => item.total > 0 || ["Konseling Individu", "Bimbingan Klasikal", "Pelanggaran", "Prestasi"].includes(item.fullName));
 
     // AKPD summary
     let akpdSummary = null;

@@ -7,6 +7,7 @@ import {
   saveLayananBkBatch,
   deleteCatatanBk,
 } from "@/actions/catatan-bk";
+import { BK_KATEGORI_LIST, BK_STATUS_LIST, getBkKategoriMeta } from "@/utils/bk-categories";
 import {
   HeartHandshake,
   Plus,
@@ -34,16 +35,8 @@ import {
 } from "lucide-react";
 import Swal from "sweetalert2";
 
-const KATEGORI_LIST = [
-  "Bimbingan / Konseling",
-  "Pelanggaran",
-  "Prestasi",
-  "Home Visit",
-  "Pemanggilan Orang Tua",
-  "Lainnya",
-];
-
-const STATUS_LIST = ["Dijadwalkan", "Proses", "Perlu Tindak Lanjut", "Selesai"];
+const KATEGORI_LIST = BK_KATEGORI_LIST;
+const STATUS_LIST = BK_STATUS_LIST;
 
 function getTodayDateString() {
   const now = new Date();
@@ -78,7 +71,7 @@ export default function LayananBkPage() {
   const [selectedSiswaList, setSelectedSiswaList] = useState([]);
   const [formData, setFormData] = useState({
     id: null,
-    kategori: "Bimbingan / Konseling",
+    kategori: "Konseling Individu",
     judul: "",
     deskripsi: "",
     poin: 0,
@@ -163,44 +156,24 @@ export default function LayananBkPage() {
   };
 
   const getKategoriStyle = (kategori) => {
-    switch (kategori) {
-      case "Pelanggaran":
-        return {
-          badge: "bg-rose-50 text-rose-700 border-rose-200",
-          border: "border-l-rose-500",
-          icon: <AlertTriangle size={14} />,
-        };
-      case "Prestasi":
-        return {
-          badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
-          border: "border-l-emerald-500",
-          icon: <Award size={14} />,
-        };
-      case "Bimbingan / Konseling":
-        return {
-          badge: "bg-teal-50 text-teal-700 border-teal-200",
-          border: "border-l-teal-500",
-          icon: <MessageCircle size={14} />,
-        };
-      case "Home Visit":
-        return {
-          badge: "bg-purple-50 text-purple-700 border-purple-200",
-          border: "border-l-purple-500",
-          icon: <Home size={14} />,
-        };
-      case "Pemanggilan Orang Tua":
-        return {
-          badge: "bg-amber-50 text-amber-700 border-amber-200",
-          border: "border-l-amber-500",
-          icon: <PhoneCall size={14} />,
-        };
-      default:
-        return {
-          badge: "bg-slate-100 text-slate-700 border-slate-200",
-          border: "border-l-slate-400",
-          icon: <FileText size={14} />,
-        };
+    const meta = getBkKategoriMeta(kategori);
+    let icon = <FileText size={14} />;
+    if (kategori === "Pelanggaran") icon = <AlertTriangle size={14} />;
+    else if (kategori === "Prestasi") icon = <Award size={14} />;
+    else if (kategori === "Home Visit") icon = <Home size={14} />;
+    else if (kategori === "Pemanggilan Orang Tua") icon = <PhoneCall size={14} />;
+    else if (
+      kategori?.includes("Konseling") ||
+      kategori?.includes("Bimbingan") ||
+      kategori === "Konsultasi"
+    ) {
+      icon = <MessageCircle size={14} />;
     }
+    return {
+      badge: meta.badge,
+      border: meta.border,
+      icon,
+    };
   };
 
   const getStatusStyle = (status) => {
@@ -344,7 +317,7 @@ export default function LayananBkPage() {
     setIsAutocompleteOpen(false);
     setFormData({
       id: null,
-      kategori: "Bimbingan / Konseling",
+      kategori: "Konseling Individu",
       judul: "",
       deskripsi: "",
       poin: 0,
@@ -361,7 +334,7 @@ export default function LayananBkPage() {
     setIsAutocompleteOpen(false);
     setFormData({
       id: item.id,
-      kategori: item.kategori || "Bimbingan / Konseling",
+      kategori: item.kategori || "Konseling Individu",
       judul: item.judul || "",
       deskripsi: item.deskripsi || "",
       poin: item.poin || 0,
@@ -988,20 +961,20 @@ export default function LayananBkPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="p-5 space-y-4">
+            <form onSubmit={handleSave} className="p-5 md:p-6 space-y-5 bg-white">
               {/* Hybrid Student Selector */}
-              <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2.5">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                   Siswa Terkait * {selectedSiswaList.length > 0 && `(${selectedSiswaList.length} dipilih)`}
                 </label>
 
                 {/* Selected Student Chips */}
                 {selectedSiswaList.length > 0 && (
-                  <div className="flex flex-wrap gap-2 mb-2.5">
+                  <div className="flex flex-wrap gap-2">
                     {selectedSiswaList.map((s) => (
                       <div
                         key={s.id}
-                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold"
+                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-300 text-teal-800 text-xs font-bold shadow-xs"
                       >
                         <span>
                           {s.nama} ({s.kelas?.nama || "-"})
@@ -1026,7 +999,7 @@ export default function LayananBkPage() {
                 {/* Hybrid Row: Autocomplete Ketik Langsung + Tombol Pilih dari Daftar */}
                 <div className="flex flex-col sm:flex-row gap-2">
                   <div className="relative flex-1">
-                    <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
                     <input
                       type="text"
                       value={inlineQuery}
@@ -1041,7 +1014,7 @@ export default function LayananBkPage() {
                           ? "Ketik untuk tambah siswa lain (opsional)..."
                           : "Ketik nama atau NISN siswa..."
                       }
-                      className="w-full pl-9 pr-8 py-2.5 border border-slate-200 rounded-xl text-sm font-medium outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
+                      className="w-full pl-9 pr-8 py-2.5 bg-white border-2 border-slate-300 rounded-xl text-sm font-medium text-slate-800 placeholder:text-slate-400 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100 transition-colors"
                     />
                     {inlineQuery && (
                       <button
@@ -1055,9 +1028,9 @@ export default function LayananBkPage() {
 
                     {/* Instant Autocomplete Dropdown */}
                     {isAutocompleteOpen && inlineQuery.trim() !== "" && (
-                      <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-30 max-h-60 overflow-y-auto divide-y divide-slate-100">
+                      <div className="absolute left-0 right-0 top-full mt-1 bg-white border-2 border-slate-300 rounded-xl shadow-xl z-30 max-h-60 overflow-y-auto divide-y divide-slate-100">
                         {inlineSuggestions.length === 0 ? (
-                          <div className="p-3 text-xs text-slate-400 text-center">
+                          <div className="p-3 text-xs text-slate-500 text-center">
                             Siswa tidak ditemukan. Coba tombol &ldquo;Pilih dari Daftar&rdquo;.
                           </div>
                         ) : (
@@ -1098,7 +1071,7 @@ export default function LayananBkPage() {
               {/* Kategori & Tanggal */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     Kategori Layanan *
                   </label>
                   <select
@@ -1111,7 +1084,7 @@ export default function LayananBkPage() {
                         poin: nextKat === "Pelanggaran" || nextKat === "Prestasi" ? formData.poin : 0,
                       });
                     }}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none focus:border-teal-400"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm font-bold text-slate-800 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-100 transition-colors"
                   >
                     {KATEGORI_LIST.map((kat) => (
                       <option key={kat} value={kat}>
@@ -1122,7 +1095,7 @@ export default function LayananBkPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     {formData.status === "Dijadwalkan" ? "Tanggal Jadwal Pertemuan *" : "Tanggal Kejadian / Layanan *"}
                   </label>
                   <input
@@ -1130,7 +1103,7 @@ export default function LayananBkPage() {
                     required
                     value={formData.tanggal}
                     onChange={(e) => setFormData({ ...formData, tanggal: e.target.value })}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-medium outline-none focus:border-teal-400"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm font-medium text-slate-800 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-100 transition-colors"
                   />
                 </div>
               </div>
@@ -1138,13 +1111,13 @@ export default function LayananBkPage() {
               {/* Status & Poin */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     Status Layanan
                   </label>
                   <select
                     value={formData.status}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none focus:border-teal-400"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm font-bold text-slate-800 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-100 transition-colors"
                   >
                     {STATUS_LIST.map((st) => (
                       <option key={st} value={st}>
@@ -1155,7 +1128,7 @@ export default function LayananBkPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     Poin {formData.kategori === "Pelanggaran" ? "(Pengurang)" : formData.kategori === "Prestasi" ? "(Penambah)" : "(Opsional)"}
                   </label>
                   <input
@@ -1163,13 +1136,13 @@ export default function LayananBkPage() {
                     min="0"
                     value={formData.poin}
                     onChange={(e) => setFormData({ ...formData, poin: Math.max(0, parseInt(e.target.value) || 0) })}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm font-bold outline-none focus:border-teal-400"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm font-bold text-slate-800 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-100 transition-colors"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Judul / Topik Layanan *
                 </label>
                 <div className="relative">
@@ -1178,8 +1151,8 @@ export default function LayananBkPage() {
                     required
                     value={formData.judul}
                     onChange={(e) => setFormData({ ...formData, judul: e.target.value })}
-                    placeholder="Contoh: Konseling kedisiplinan / Juara Lomba LKS / Home Visit..."
-                    className="w-full px-3.5 py-2.5 pr-9 border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:border-teal-400"
+                    placeholder="Contoh: Bimbingan kedisiplinan / Konseling pilihan karier / Home Visit..."
+                    className="w-full px-3.5 py-2.5 pr-9 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm font-semibold text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-100 transition-colors"
                   />
                   {formData.judul && (
                     <button
@@ -1194,7 +1167,7 @@ export default function LayananBkPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Uraian / Kronologi / Hasil Konseling *
                 </label>
                 <textarea
@@ -1203,12 +1176,12 @@ export default function LayananBkPage() {
                   value={formData.deskripsi}
                   onChange={(e) => setFormData({ ...formData, deskripsi: e.target.value })}
                   placeholder="Tuliskan detail topik, permasalahan, atau hasil konseling..."
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:border-teal-400 resize-none"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-100 resize-none transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Tindak Lanjut / Kesepakatan (Opsional)
                 </label>
                 <textarea
@@ -1216,7 +1189,7 @@ export default function LayananBkPage() {
                   value={formData.tindakan}
                   onChange={(e) => setFormData({ ...formData, tindakan: e.target.value })}
                   placeholder="Contoh: Pendampingan lanjutan minggu depan, surat pernyataan, hubungi orang tua..."
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:border-teal-400 resize-none"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-100 resize-none transition-colors"
                 />
               </div>
 
