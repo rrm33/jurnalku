@@ -54,7 +54,7 @@ function getImageDimensions(buffer, format) {
 async function loadPublicImage(publicUrl) {
   if (!publicUrl || typeof publicUrl !== "string") return null;
   const cleanRel = publicUrl.replace(/^\/+/, "");
-  if (!cleanRel.startsWith("uploads/") && cleanRel !== "icon-192x192.png" && cleanRel !== "icon-512x512.png") {
+  if (!cleanRel.startsWith("uploads/")) {
     return null;
   }
 
@@ -160,7 +160,7 @@ export async function GET(request) {
       return NextResponse.json({ message: "Data layanan BK tidak ditemukan." }, { status: 404 });
     }
 
-    const logoImg = (await loadPublicImage(kop.logo_kop)) || (await loadPublicImage("/icon-192x192.png"));
+    const logoImg = await loadPublicImage(kop.logo_kop);
     const fotoUrls = parseFotoKegiatanList(item.foto_kegiatan);
     const loadedPhotos = (await Promise.all(fotoUrls.map((u) => loadPublicImage(u)))).filter(Boolean);
 

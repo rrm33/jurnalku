@@ -7,6 +7,7 @@ import DbIndicator from "@/components/DbIndicator";
 import StudentMobileNav from "@/components/StudentMobileNav";
 import PwaInstallButton from "@/components/PwaInstallButton";
 import PushSubscriber from "@/components/PushSubscriber";
+import { useWebBranding } from "@/utils/useWebBranding";
 import { logout } from "@/actions/auth";
 import { getNewTugasCount } from "@/actions/tugas-siswa";
 import { getAjuanStatusSiswa } from "@/actions/profil-siswa";
@@ -21,6 +22,7 @@ export default function BerandaSiswaLayout({ children }) {
   const [newTugasCount, setNewTugasCount] = useState(0);
   const [akpdCount, setAkpdCount] = useState(0);
   const [ajuanStatus, setAjuanStatus] = useState(null);
+  const branding = useWebBranding();
 
   useEffect(() => {
     async function fetchData() {
@@ -84,7 +86,7 @@ export default function BerandaSiswaLayout({ children }) {
       <aside className="hidden md:flex sticky top-0 left-0 z-50 w-64 bg-white border-r border-slate-300/80 shadow-md flex-col h-screen">
         <div className="p-6 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img src="/icon.png" alt="Logo Jurnalku" className="w-10 h-10 object-contain drop-shadow-sm" />
+            <img src={branding.logo_web || "/icon-512x512.png"} alt="Logo Jurnalku" className="w-10 h-10 object-contain drop-shadow-sm rounded-lg" />
             <div>
               <h1 className="font-bold text-slate-800 text-lg leading-tight">Jurnal</h1>
               <p className="text-xs text-slate-500">Siswa Area</p>

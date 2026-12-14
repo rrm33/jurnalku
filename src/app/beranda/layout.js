@@ -2,11 +2,12 @@
 
 import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, Users, LogOut, FileText, User, Menu, X, Megaphone, Home, Map, CheckSquare, ClipboardList, Crop, UserCog, HeartHandshake, Calendar, FileSpreadsheet, Compass } from "lucide-react";
+import { BookOpen, Users, LogOut, FileText, User, Menu, X, Megaphone, Home, Map, CheckSquare, ClipboardList, Crop, UserCog, HeartHandshake, Calendar, FileSpreadsheet, Compass, Settings } from "lucide-react";
 import DbIndicator from "@/components/DbIndicator";
 import TeacherMobileNav from "@/components/TeacherMobileNav";
 import PwaInstallButton from "@/components/PwaInstallButton";
 import { CollapsibleSidebarGroup, useSidebarGroupState } from "@/components/CollapsibleSidebarGroup";
+import { useWebBranding } from "@/utils/useWebBranding";
 import { logout, getSessionClient } from "@/actions/auth";
 import { getAdminNotifications } from "@/actions/notifications";
 import Swal from "sweetalert2";
@@ -17,6 +18,7 @@ export default function BerandaLayout({ children }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [notifications, setNotifications] = useState({ ajuan: 0, penilaian: 0 });
   const [currentUser, setCurrentUser] = useState(null);
+  const branding = useWebBranding();
   const isAdmin = currentUser?.role === "admin" || currentUser?.id === 1;
   const { groupState, toggleGroup } = useSidebarGroupState("guru_sidebar_groups", {
     utama: true,
@@ -114,7 +116,7 @@ export default function BerandaLayout({ children }) {
       <aside className="hidden md:flex sticky top-0 left-0 z-50 w-64 bg-white border-r border-slate-300/80 shadow-md flex-col h-screen">
         <div className="p-6 border-b border-rose-50/50 flex items-center justify-between bg-white relative overflow-hidden">
           <div className="flex items-center gap-3 relative z-10">
-            <img src="/icon-512x512.png" alt="Logo Jurnalku" className="w-10 h-10 object-contain drop-shadow-sm" />
+            <img src={branding.logo_web || "/icon-512x512.png"} alt="Logo Jurnalku" className="w-10 h-10 object-contain drop-shadow-sm rounded-lg" />
             <div>
               <h1 className="font-bold text-slate-700 text-lg leading-tight tracking-wide">Jurnal</h1>
               <p className="text-[11px] font-semibold text-rose-400 uppercase tracking-widest">Mengajar Pro</p>
@@ -226,9 +228,14 @@ export default function BerandaLayout({ children }) {
             </button>
 
             {isAdmin && (
-              <button onClick={() => handleNavigation("/beranda/master/user")} className={getMenuClass("/beranda/master/user")}>
-                <UserCog size={18} /> Kelola User
-              </button>
+              <>
+                <button onClick={() => handleNavigation("/beranda/master/user")} className={getMenuClass("/beranda/master/user")}>
+                  <UserCog size={18} /> Kelola User
+                </button>
+                <button onClick={() => handleNavigation("/beranda/pengaturan")} className={getMenuClass("/beranda/pengaturan")}>
+                  <Settings size={18} /> Pengaturan
+                </button>
+              </>
             )}
           </CollapsibleSidebarGroup>
 

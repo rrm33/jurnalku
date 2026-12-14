@@ -281,6 +281,7 @@ model PengaturanSekolah {
   kontak       String?
   kota         String   @default("Jember")
   logo_kop     String?
+  logo_web     String?
   nama_kepsek  String   @default("Evi Silviana, S. Pd, M.M")
   nip_kepsek   String   @default("19750527 199903 2 005")
   updated_at   DateTime @updatedAt

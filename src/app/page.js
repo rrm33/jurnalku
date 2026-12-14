@@ -6,10 +6,12 @@ import Link from "next/link";
 import { LogIn, ArrowRight } from "lucide-react";
 import ToolsBundle from "@/components/ToolsBundle";
 import { getSessionClient } from "@/actions/auth";
+import { useWebBranding } from "@/utils/useWebBranding";
 
 export default function LandingPage() {
   const router = useRouter();
   const [session, setSession] = useState(null);
+  const branding = useWebBranding();
 
   useEffect(() => {
     async function checkUserSession() {
@@ -30,7 +32,7 @@ export default function LandingPage() {
       <header className="bg-white border-b border-slate-300/80 sticky top-0 z-50 shadow-sm">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img src="/icon.png" alt="Logo Jurnalku" className="w-8 h-8 md:w-10 md:h-10 object-contain drop-shadow-sm" />
+            <img src={branding.logo_web || "/icon-512x512.png"} alt="Logo Jurnalku" className="w-8 h-8 md:w-10 md:h-10 object-contain drop-shadow-sm rounded-lg" />
             <h1 className="font-extrabold text-slate-800 text-xl tracking-tight">Jurnalku<span className="text-rose-600">.</span></h1>
           </div>
           {session ? (

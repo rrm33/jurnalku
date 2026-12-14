@@ -6,6 +6,7 @@ export const DEFAULT_SEKOLAH_KOP = {
   kontak: "Pos-el : smkn6.jember@yahoo.com, Laman : smkn6jember.sch.id",
   kota: "Jember",
   logo_kop: null,
+  logo_web: null,
   nama_kepsek: "Evi Silviana, S. Pd, M.M",
   nip_kepsek: "19750527 199903 2 005",
 };
@@ -24,6 +25,7 @@ export async function getSekolahKopConfig(prisma) {
       kontak: row.kontak ?? DEFAULT_SEKOLAH_KOP.kontak,
       kota: row.kota || DEFAULT_SEKOLAH_KOP.kota,
       logo_kop: row.logo_kop || null,
+      logo_web: row.logo_web || null,
       nama_kepsek: row.nama_kepsek || DEFAULT_SEKOLAH_KOP.nama_kepsek,
       nip_kepsek: row.nip_kepsek || DEFAULT_SEKOLAH_KOP.nip_kepsek,
     };
