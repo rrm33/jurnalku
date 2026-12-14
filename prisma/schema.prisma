@@ -267,6 +267,7 @@ model AkpdAngket {
   tahun_ajaran String?
   target_kelas String?      @db.Text
   is_active    Boolean      @default(true)
+  deleted_at   DateTime?
   guru_id      Int
   created_at   DateTime     @default(now())
   updated_at   DateTime     @updatedAt
@@ -320,6 +321,7 @@ model BakatMinatTes {
   tahun_ajaran String?
   target_kelas String?            @db.Text
   is_active    Boolean            @default(true)
+  deleted_at   DateTime?
   guru_id      Int
   created_at   DateTime           @default(now())
   updated_at   DateTime           @updatedAt

@@ -25,13 +25,17 @@ export async function getAkpdDashboardData() {
       return { success: false, message: "Akses ditolak: Hanya Guru BK dan Administrator." };
     }
 
-    const [angkets, kelasList] = await Promise.all([
+    const [angkets, deletedCount, kelasList] = await Promise.all([
       prisma.akpdAngket.findMany({
+        where: { deleted_at: null },
         include: {
           guru: { select: { id: true, nama: true } },
           _count: { select: { butirs: true, respon: true } },
         },
         orderBy: [{ is_active: "desc" }, { created_at: "desc" }],
+      }),
+      prisma.akpdAngket.count({
+        where: { deleted_at: { not: null } },
       }),
       prisma.kelas.findMany({
         select: { id: true, nama: true },
@@ -43,6 +47,7 @@ export async function getAkpdDashboardData() {
       success: true,
       data: {
         angkets: JSON.parse(JSON.stringify(angkets)),
+        deletedCount,
         kelasList: JSON.parse(JSON.stringify(kelasList)),
       },
     };
@@ -152,15 +157,82 @@ export async function deleteAkpdAngket(id) {
       return { success: false, message: "Akses ditolak." };
     }
 
+    await prisma.akpdAngket.update({
+      where: { id: parseInt(id, 10) },
+      data: { deleted_at: new Date(), is_active: false },
+    });
+
+    revalidateAkpdPaths();
+    return {
+      success: true,
+      message: "Angket AKPD dipindahkan ke Tong Sampah (data jawaban aman & dapat dipulihkan).",
+    };
+  } catch (error) {
+    console.error("Error deleteAkpdAngket:", error);
+    return { success: false, message: "Gagal memindahkan angket ke Tong Sampah." };
+  }
+}
+
+export async function getDeletedAkpdAngkets() {
+  noStore();
+  try {
+    const session = await getSessionFromCookies();
+    if (!isBkOrAdminSession(session)) {
+      return { success: false, message: "Akses ditolak." };
+    }
+
+    const items = await prisma.akpdAngket.findMany({
+      where: { deleted_at: { not: null } },
+      include: {
+        guru: { select: { nama: true } },
+        _count: { select: { butirs: true, respon: true } },
+      },
+      orderBy: { deleted_at: "desc" },
+    });
+
+    return { success: true, data: JSON.parse(JSON.stringify(items)) };
+  } catch (error) {
+    console.error("Error getDeletedAkpdAngkets:", error);
+    return { success: false, message: "Gagal memuat Tong Sampah AKPD." };
+  }
+}
+
+export async function restoreAkpdAngket(id) {
+  try {
+    const session = await getSessionFromCookies();
+    if (!isBkOrAdminSession(session)) {
+      return { success: false, message: "Akses ditolak." };
+    }
+
+    const updated = await prisma.akpdAngket.update({
+      where: { id: parseInt(id, 10) },
+      data: { deleted_at: null },
+    });
+
+    revalidateAkpdPaths();
+    return { success: true, message: "Angket AKPD dan seluruh jawaban siswa berhasil dipulihkan.", id: updated.id };
+  } catch (error) {
+    console.error("Error restoreAkpdAngket:", error);
+    return { success: false, message: "Gagal memulihkan angket AKPD." };
+  }
+}
+
+export async function permanentDeleteAkpdAngket(id) {
+  try {
+    const session = await getSessionFromCookies();
+    if (!isBkOrAdminSession(session)) {
+      return { success: false, message: "Akses ditolak." };
+    }
+
     await prisma.akpdAngket.delete({
       where: { id: parseInt(id, 10) },
     });
 
     revalidateAkpdPaths();
-    return { success: true, message: "Angket AKPD berhasil dihapus." };
+    return { success: true, message: "Angket AKPD berhasil dihapus permanen." };
   } catch (error) {
-    console.error("Error deleteAkpdAngket:", error);
-    return { success: false, message: "Gagal menghapus angket AKPD." };
+    console.error("Error permanentDeleteAkpdAngket:", error);
+    return { success: false, message: "Gagal menghapus permanen angket AKPD." };
   }
 }
 
@@ -184,7 +256,7 @@ export async function getAkpdDetailAndResults(angketId, filterKelasId = null) {
       },
     });
 
-    if (!angket) {
+    if (!angket || angket.deleted_at) {
       return { success: false, message: "Angket AKPD tidak ditemukan." };
     }
 
@@ -347,7 +419,7 @@ export async function getActiveAkpdCountSiswa() {
 
     const [activeAngkets, submittedRespon] = await Promise.all([
       prisma.akpdAngket.findMany({
-        where: { is_active: true },
+        where: { is_active: true, deleted_at: null },
         select: { id: true, target_kelas: true },
       }),
       prisma.akpdRespon.findMany({
@@ -391,7 +463,7 @@ export async function getStudentAkpdList() {
 
     const [angkets, respons] = await Promise.all([
       prisma.akpdAngket.findMany({
-        where: { is_active: true },
+        where: { is_active: true, deleted_at: null },
         include: {
           guru: { select: { nama: true } },
           butirs: { orderBy: [{ urutan: "asc" }, { id: "asc" }] },
@@ -446,7 +518,7 @@ export async function submitStudentAkpd(angketId, jawabanMap) {
       include: { butirs: { select: { id: true } } },
     });
 
-    if (!angket || !angket.is_active) {
+    if (!angket || !angket.is_active || angket.deleted_at) {
       return { success: false, message: "Angket AKPD sudah ditutup atau tidak ditemukan." };
     }
 

@@ -160,7 +160,7 @@ export async function getBkDashboardStats() {
         orderBy: [{ tanggal: "asc" }, { created_at: "desc" }],
       }),
       prisma.akpdAngket.findFirst({
-        where: { is_active: true },
+        where: { is_active: true, deleted_at: null },
         include: {
           butirs: true,
           respon: { include: { jawaban: true } },
@@ -168,7 +168,7 @@ export async function getBkDashboardStats() {
         orderBy: { created_at: "desc" },
       }),
       prisma.bakatMinatTes.findFirst({
-        where: { is_active: true },
+        where: { is_active: true, deleted_at: null },
         include: {
           butirs: true,
           respon: { include: { jawaban: true } },

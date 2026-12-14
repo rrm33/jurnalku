@@ -26,13 +26,17 @@ export async function getBakatMinatDashboardData() {
       return { success: false, message: "Akses ditolak: Hanya Guru BK dan Administrator." };
     }
 
-    const [tesList, kelasList] = await Promise.all([
+    const [tesList, deletedCount, kelasList] = await Promise.all([
       prisma.bakatMinatTes.findMany({
+        where: { deleted_at: null },
         include: {
           guru: { select: { id: true, nama: true } },
           _count: { select: { butirs: true, respon: true } },
         },
         orderBy: [{ is_active: "desc" }, { created_at: "desc" }],
+      }),
+      prisma.bakatMinatTes.count({
+        where: { deleted_at: { not: null } },
       }),
       prisma.kelas.findMany({
         select: { id: true, nama: true },
@@ -44,6 +48,7 @@ export async function getBakatMinatDashboardData() {
       success: true,
       data: {
         tesList: JSON.parse(JSON.stringify(tesList)),
+        deletedCount,
         kelasList: JSON.parse(JSON.stringify(kelasList)),
       },
     };
@@ -153,15 +158,82 @@ export async function deleteBakatMinatTes(id) {
       return { success: false, message: "Akses ditolak." };
     }
 
+    await prisma.bakatMinatTes.update({
+      where: { id: parseInt(id, 10) },
+      data: { deleted_at: new Date(), is_active: false },
+    });
+
+    revalidateBakatMinatPaths();
+    return {
+      success: true,
+      message: "Tes Bakat Minat dipindahkan ke Tong Sampah (data hasil tetap aman & dapat dipulihkan).",
+    };
+  } catch (error) {
+    console.error("Error deleteBakatMinatTes:", error);
+    return { success: false, message: "Gagal memindahkan tes ke Tong Sampah." };
+  }
+}
+
+export async function getDeletedBakatMinatTes() {
+  noStore();
+  try {
+    const session = await getSessionFromCookies();
+    if (!isBkOrAdminSession(session)) {
+      return { success: false, message: "Akses ditolak." };
+    }
+
+    const items = await prisma.bakatMinatTes.findMany({
+      where: { deleted_at: { not: null } },
+      include: {
+        guru: { select: { nama: true } },
+        _count: { select: { butirs: true, respon: true } },
+      },
+      orderBy: { deleted_at: "desc" },
+    });
+
+    return { success: true, data: JSON.parse(JSON.stringify(items)) };
+  } catch (error) {
+    console.error("Error getDeletedBakatMinatTes:", error);
+    return { success: false, message: "Gagal memuat Tong Sampah Tes Bakat Minat." };
+  }
+}
+
+export async function restoreBakatMinatTes(id) {
+  try {
+    const session = await getSessionFromCookies();
+    if (!isBkOrAdminSession(session)) {
+      return { success: false, message: "Akses ditolak." };
+    }
+
+    const updated = await prisma.bakatMinatTes.update({
+      where: { id: parseInt(id, 10) },
+      data: { deleted_at: null },
+    });
+
+    revalidateBakatMinatPaths();
+    return { success: true, message: "Tes Bakat Minat dan seluruh jawaban siswa berhasil dipulihkan.", id: updated.id };
+  } catch (error) {
+    console.error("Error restoreBakatMinatTes:", error);
+    return { success: false, message: "Gagal memulihkan Tes Bakat Minat." };
+  }
+}
+
+export async function permanentDeleteBakatMinatTes(id) {
+  try {
+    const session = await getSessionFromCookies();
+    if (!isBkOrAdminSession(session)) {
+      return { success: false, message: "Akses ditolak." };
+    }
+
     await prisma.bakatMinatTes.delete({
       where: { id: parseInt(id, 10) },
     });
 
     revalidateBakatMinatPaths();
-    return { success: true, message: "Tes Bakat Minat berhasil dihapus." };
+    return { success: true, message: "Tes Bakat Minat berhasil dihapus permanen." };
   } catch (error) {
-    console.error("Error deleteBakatMinatTes:", error);
-    return { success: false, message: "Gagal menghapus Tes Bakat Minat." };
+    console.error("Error permanentDeleteBakatMinatTes:", error);
+    return { success: false, message: "Gagal menghapus permanen Tes Bakat Minat." };
   }
 }
 
@@ -185,7 +257,7 @@ export async function getBakatMinatDetailAndResults(tesId, filterKelasId = null)
       },
     });
 
-    if (!tes) {
+    if (!tes || tes.deleted_at) {
       return { success: false, message: "Tes Bakat Minat tidak ditemukan." };
     }
 
@@ -346,7 +418,7 @@ export async function getActiveBakatMinatCountSiswa() {
 
     const [activeTes, submitted] = await Promise.all([
       prisma.bakatMinatTes.findMany({
-        where: { is_active: true },
+        where: { is_active: true, deleted_at: null },
         select: { id: true, target_kelas: true },
       }),
       prisma.bakatMinatRespon.findMany({
@@ -390,7 +462,7 @@ export async function getStudentBakatMinatList() {
 
     const [tesList, respons] = await Promise.all([
       prisma.bakatMinatTes.findMany({
-        where: { is_active: true },
+        where: { is_active: true, deleted_at: null },
         include: {
           guru: { select: { nama: true } },
           butirs: { orderBy: [{ urutan: "asc" }, { id: "asc" }] },
@@ -450,7 +522,7 @@ export async function submitStudentBakatMinat(tesId, jawabanMap) {
       include: { butirs: { select: { id: true } } },
     });
 
-    if (!tes || !tes.is_active) {
+    if (!tes || !tes.is_active || tes.deleted_at) {
       return { success: false, message: "Tes Bakat Minat sudah ditutup atau tidak ditemukan." };
     }
 

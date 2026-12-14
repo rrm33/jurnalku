@@ -29,7 +29,7 @@ export async function GET(request) {
       },
     });
 
-    if (!angket) {
+    if (!angket || angket.deleted_at) {
       return NextResponse.json({ message: "Angket AKPD tidak ditemukan." }, { status: 404 });
     }
 

@@ -29,7 +29,7 @@ export async function GET(request) {
       },
     });
 
-    if (!tes) {
+    if (!tes || tes.deleted_at) {
       return NextResponse.json({ message: "Tes Bakat Minat tidak ditemukan." }, { status: 404 });
     }
 

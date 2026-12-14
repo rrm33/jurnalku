@@ -11,6 +11,9 @@ import {
   saveAkpdButir,
   deleteAkpdButir,
   seedAkpdTemplateButir,
+  getDeletedAkpdAngkets,
+  restoreAkpdAngket,
+  permanentDeleteAkpdAngket,
 } from "@/actions/akpd";
 import { AKPD_BIDANG_LIST } from "@/utils/akpd-template";
 import {
@@ -31,6 +34,7 @@ import {
   PhoneCall,
   ClipboardList,
   AlertCircle,
+  RotateCcw,
 } from "lucide-react";
 import {
   BarChart,
@@ -65,8 +69,14 @@ export default function AsesmenBkPage() {
 
   const [loading, setLoading] = useState(true);
   const [angkets, setAngkets] = useState([]);
+  const [deletedCount, setDeletedCount] = useState(0);
   const [kelasList, setKelasList] = useState([]);
   const [selectedAngketId, setSelectedAngketId] = useState(null);
+
+  // Modal Tong Sampah
+  const [isTrashOpen, setIsTrashOpen] = useState(false);
+  const [trashLoading, setTrashLoading] = useState(false);
+  const [deletedAngkets, setDeletedAngkets] = useState([]);
 
   const [detailLoading, setDetailLoading] = useState(false);
   const [angketDetail, setAngketDetail] = useState(null);
@@ -130,6 +140,7 @@ export default function AsesmenBkPage() {
     }
     const list = res.data.angkets || [];
     setAngkets(list);
+    setDeletedCount(res.data.deletedCount || 0);
     setKelasList(res.data.kelasList || []);
 
     const targetId =
@@ -158,6 +169,7 @@ export default function AsesmenBkPage() {
       }
       const list = res.data.angkets || [];
       setAngkets(list);
+      setDeletedCount(res.data.deletedCount || 0);
       setKelasList(res.data.kelasList || []);
       const firstId = list[0]?.id || null;
       setSelectedAngketId(firstId);
@@ -251,19 +263,89 @@ export default function AsesmenBkPage() {
   const handleDeleteAngket = () => {
     if (!angketDetail) return;
     Swal.fire({
-      title: "Hapus Angket AKPD?",
-      text: `Angket "${angketDetail.judul}" beserta seluruh butir dan jawaban siswa akan dihapus permanen.`,
+      title: "Pindahkan ke Tong Sampah?",
+      html: `<p class="text-sm text-slate-600 mb-2">Angket <b>"${angketDetail.judul}"</b> akan dipindahkan ke <b>Tong Sampah</b>. Data butir dan jawaban siswa tetap tersimpan aman dan masih bisa dipulihkan.</p><p class="text-xs font-semibold text-rose-600">Ketik <b>HAPUS</b> di bawah ini untuk konfirmasi:</p>`,
       icon: "warning",
+      input: "text",
+      inputPlaceholder: "Ketik HAPUS",
+      inputAttributes: {
+        autocapitalize: "off",
+        autocomplete: "off",
+      },
       showCancelButton: true,
       confirmButtonColor: "#e11d48",
       cancelButtonColor: "#64748b",
-      confirmButtonText: "Ya, Hapus",
+      confirmButtonText: "Ya, Pindahkan ke Tong Sampah",
       cancelButtonText: "Batal",
+      inputValidator: (value) => {
+        if ((value || "").trim().toUpperCase() !== "HAPUS") {
+          return 'Konfirmasi gagal! Ketik "HAPUS" untuk melanjutkan.';
+        }
+      },
     }).then(async (result) => {
       if (result.isConfirmed) {
         const res = await deleteAkpdAngket(angketDetail.id);
         if (res.success) {
-          Swal.fire({ title: "Terhapus", text: res.message, icon: "success", timer: 1400, showConfirmButton: false });
+          Swal.fire({ title: "Dipindahkan ke Tong Sampah", text: res.message, icon: "success", timer: 1600, showConfirmButton: false });
+          await refreshDashboard();
+        } else {
+          Swal.fire("Gagal", res.message, "error");
+        }
+      }
+    });
+  };
+
+  const openTrashModal = async () => {
+    setIsTrashOpen(true);
+    setTrashLoading(true);
+    const res = await getDeletedAkpdAngkets();
+    if (res.success) {
+      setDeletedAngkets(res.data || []);
+    } else {
+      Swal.fire("Gagal", res.message || "Gagal memuat tong sampah.", "error");
+    }
+    setTrashLoading(false);
+  };
+
+  const handleRestoreAngket = async (item) => {
+    const res = await restoreAkpdAngket(item.id);
+    if (res.success) {
+      Swal.fire({ title: "Dipulihkan", text: res.message, icon: "success", timer: 1500, showConfirmButton: false });
+      setIsTrashOpen(false);
+      await refreshDashboard(res.id);
+    } else {
+      Swal.fire("Gagal", res.message, "error");
+    }
+  };
+
+  const handlePermanentDeleteAngket = (item) => {
+    Swal.fire({
+      title: "Hapus Permanen?",
+      html: `<p class="text-sm text-slate-600 mb-2">Angket <b>"${item.judul}"</b> beserta seluruh butir dan <b>${item._count?.respon || 0}</b> jawaban siswa akan dihapus permanen dan <b>tidak dapat dikembalikan</b>.</p><p class="text-xs font-semibold text-rose-600">Ketik <b>PERMANEN</b> di bawah ini untuk melanjutkan:</p>`,
+      icon: "error",
+      input: "text",
+      inputPlaceholder: "Ketik PERMANEN",
+      inputAttributes: {
+        autocapitalize: "off",
+        autocomplete: "off",
+      },
+      showCancelButton: true,
+      confirmButtonColor: "#be123c",
+      cancelButtonColor: "#64748b",
+      confirmButtonText: "Hapus Permanen",
+      cancelButtonText: "Batal",
+      inputValidator: (value) => {
+        if ((value || "").trim().toUpperCase() !== "PERMANEN") {
+          return 'Konfirmasi gagal! Ketik "PERMANEN" untuk menghapus selamanya.';
+        }
+      },
+    }).then(async (result) => {
+      if (result.isConfirmed) {
+        const res = await permanentDeleteAkpdAngket(item.id);
+        if (res.success) {
+          Swal.fire({ title: "Dihapus Permanen", text: res.message, icon: "success", timer: 1500, showConfirmButton: false });
+          const trashRes = await getDeletedAkpdAngkets();
+          if (trashRes.success) setDeletedAngkets(trashRes.data || []);
           await refreshDashboard();
         } else {
           Swal.fire("Gagal", res.message, "error");
@@ -404,6 +486,19 @@ export default function AsesmenBkPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            onClick={openTrashModal}
+            className="inline-flex items-center gap-2 px-3.5 py-2.5 bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 hover:border-rose-200 text-sm font-bold rounded-xl shadow-sm transition-colors"
+            title="Lihat angket yang dihapus & pulihkan"
+          >
+            <Trash2 size={16} />
+            <span>Tong Sampah</span>
+            {deletedCount > 0 && (
+              <span className="px-1.5 py-0.5 text-[11px] font-bold bg-rose-100 text-rose-700 rounded-md">
+                {deletedCount}
+              </span>
+            )}
+          </button>
           {selectedAngketId && (
             <button
               onClick={handleOpenPdf}
@@ -1203,6 +1298,105 @@ export default function AsesmenBkPage() {
                       <p className="text-sm font-medium text-slate-800">{b.pernyataan}</p>
                     </div>
                   ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Tong Sampah AKPD */}
+      {isTrashOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden border border-slate-100 animate-in fade-in zoom-in-95 duration-200">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-rose-50/40">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
+                  <Trash2 size={18} />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900">Tong Sampah Angket AKPD</h3>
+                  <p className="text-xs text-slate-500">
+                    Angket yang dihapus masih menyimpan seluruh butir &amp; jawaban siswa dan bisa dipulihkan kapan saja.
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsTrashOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="p-6 max-h-[65vh] overflow-y-auto">
+              {trashLoading ? (
+                <div className="py-10 text-center text-slate-500 text-sm">Memuat daftar tong sampah...</div>
+              ) : deletedAngkets.length === 0 ? (
+                <div className="py-12 text-center space-y-2">
+                  <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                    <Trash2 size={22} />
+                  </div>
+                  <p className="text-sm font-semibold text-slate-700">Tong sampah kosong</p>
+                  <p className="text-xs text-slate-500">Belum ada angket AKPD yang dihapus.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {deletedAngkets.map((item) => (
+                    <div
+                      key={item.id}
+                      className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="font-bold text-slate-900 text-sm">{item.judul}</h4>
+                          <span className="px-2 py-0.5 text-[11px] font-semibold bg-slate-200 text-slate-700 rounded-md">
+                            TA {item.tahun_ajaran}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                          <span>{item._count?.butirs || 0} Butir</span>
+                          <span>•</span>
+                          <span>{item._count?.respon || 0} Responden</span>
+                          {item.guru?.nama && (
+                            <>
+                              <span>•</span>
+                              <span>Pembuat: {item.guru.nama}</span>
+                            </>
+                          )}
+                          {item.deleted_at && (
+                            <>
+                              <span>•</span>
+                              <span>
+                                Dihapus:{" "}
+                                {new Date(item.deleted_at).toLocaleDateString("id-ID", {
+                                  day: "2-digit",
+                                  month: "short",
+                                  year: "numeric",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          onClick={() => handleRestoreAngket(item)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors"
+                        >
+                          <RotateCcw size={14} /> Pulihkan
+                        </button>
+                        <button
+                          onClick={() => handlePermanentDeleteAngket(item)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors"
+                        >
+                          <Trash2 size={14} /> Hapus Permanen
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           </div>
