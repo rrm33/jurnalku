@@ -19,7 +19,7 @@ export default function RootLayout({ children }) {
         <meta name="color-scheme" content="light only" />
         <link rel="apple-touch-icon" href="/icon-512x512.png" />
       </head>
-      <body className="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+      <body className="min-h-screen flex flex-col bg-[#e6ecf4] text-slate-800">
         {children}
         <script
           dangerouslySetInnerHTML={{

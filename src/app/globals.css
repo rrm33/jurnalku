@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
+  --background: #e6ecf4;
   --foreground: #171717;
 }
 
@@ -32,4 +32,23 @@ select:disabled {
 input[type="search"]::-webkit-search-cancel-button {
   -webkit-appearance: searchfield-cancel-button;
   cursor: pointer;
+}
+
+/* Perjelas batas & elevasi card putih terhadap latar halaman di seluruh aplikasi */
+:is(main, section) :is(div, section, article, form, a, button).bg-white:is(.rounded-xl, .rounded-2xl, .rounded-3xl):is(.shadow-sm, .shadow, .shadow-md):not(.shadow-2xl):not(.shadow-xl):not(.w-8):not(.w-9):not(.w-10):not(.w-11):not(.w-12) {
+  box-shadow:
+    0 0 0 1px rgba(148, 163, 184, 0.48),
+    0 4px 12px -2px rgba(15, 23, 42, 0.08),
+    0 2px 4px -1px rgba(15, 23, 42, 0.04);
+}
+
+:is(main, section) :is(div, section, article, form, a, button).bg-white:is(.rounded-xl, .rounded-2xl, .rounded-3xl):is(.shadow-sm, .shadow, .shadow-md):not(.shadow-2xl):not(.shadow-xl):not(.w-8):not(.w-9):not(.w-10):not(.w-11):not(.w-12):is(a, button, [class*="hover:shadow"]):hover {
+  box-shadow:
+    0 0 0 1px rgba(100, 116, 139, 0.55),
+    0 10px 20px -4px rgba(15, 23, 42, 0.12),
+    0 4px 8px -2px rgba(15, 23, 42, 0.06);
+}
+
+:is(main, section) :is(div, section, article, form).bg-white:is(.rounded-xl, .rounded-2xl, .rounded-3xl):is(.border-slate-100, .border-slate-200):not([class*="border-l-"]):not(.shadow-2xl):not(.shadow-xl) {
+  border-color: #cbd5e1;
 }

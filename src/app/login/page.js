@@ -119,7 +119,7 @@ export default function LoginPage() {
   const filteredSiswa = siswaTanpaPassword.filter(s => s.nama.toLowerCase().includes(searchSiswa.toLowerCase()));
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center items-center relative p-4">
+    <div className="min-h-screen bg-[#e6ecf4] flex flex-col justify-center items-center relative p-4">
       {/* Indikator Koneksi Database */}
       <div className="absolute top-4 right-4 flex items-center space-x-2 bg-white px-3 py-1 rounded-full shadow-sm border border-gray-100">
         {dbStatus === "checking" && <span className="text-yellow-500 text-sm font-medium animate-pulse">Checking DB...</span>}
@@ -137,7 +137,7 @@ export default function LoginPage() {
         )}
       </div>
 
-      <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-gray-100">
+      <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-slate-300">
         <div className="text-center mb-8">
           <div className="w-16 h-16 bg-rose-600 text-white rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-rose-200">
             <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">

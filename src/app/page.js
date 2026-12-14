@@ -25,9 +25,9 @@ export default function LandingPage() {
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans selection:bg-rose-200">
+    <div className="min-h-screen bg-[#e6ecf4] font-sans selection:bg-rose-200">
       {/* Navbar */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+      <header className="bg-white border-b border-slate-300/80 sticky top-0 z-50 shadow-sm">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img src="/icon.png" alt="Logo Jurnalku" className="w-8 h-8 md:w-10 md:h-10 object-contain drop-shadow-sm" />
@@ -49,7 +49,7 @@ export default function LandingPage() {
       </header>
 
       {/* Hero Section */}
-      <section className="bg-gradient-to-b from-rose-50 to-slate-50 pt-16 pb-12 px-4 border-b border-slate-100">
+      <section className="bg-gradient-to-b from-rose-50 to-[#e6ecf4] pt-16 pb-12 px-4 border-b border-slate-300/70">
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="text-3xl md:text-5xl font-black text-slate-800 mb-4 leading-tight">
             Alat Produktivitas <span className="text-rose-600">Gratis</span> untuk Semua.
