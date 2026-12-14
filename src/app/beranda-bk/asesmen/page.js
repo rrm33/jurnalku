@@ -16,6 +16,7 @@ import {
   permanentDeleteAkpdAngket,
 } from "@/actions/akpd";
 import { AKPD_BIDANG_LIST } from "@/utils/akpd-template";
+import { parseTargetKelasIds, getTargetKelasList, formatTargetKelasText } from "@/utils/bk-categories";
 import {
   FileSpreadsheet,
   Plus,
@@ -194,7 +195,13 @@ export default function AsesmenBkPage() {
   const handleSelectAngket = (id) => {
     const numId = parseInt(id, 10) || null;
     setSelectedAngketId(numId);
-    loadDetail(numId, filterKelas);
+    const chosen = angkets.find((a) => a.id === numId);
+    const targetIds = parseTargetKelasIds(chosen?.target_kelas);
+    const parsedFilter = filterKelas ? parseInt(filterKelas, 10) : null;
+    const nextFilter =
+      parsedFilter && targetIds.length > 0 && !targetIds.includes(parsedFilter) ? "" : filterKelas;
+    if (nextFilter !== filterKelas) setFilterKelas(nextFilter);
+    loadDetail(numId, nextFilter);
   };
 
   const handleFilterKelasChange = (val) => {
@@ -527,69 +534,97 @@ export default function AsesmenBkPage() {
         </div>
       ) : (
         <>
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-3 flex-1">
-              <div className="w-full sm:min-w-[250px] sm:flex-1 max-w-md">
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                  Pilih Angket AKPD
-                </label>
-                <select
-                  value={selectedAngketId || ""}
-                  onChange={(e) => handleSelectAngket(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 bg-white outline-none focus:border-emerald-400"
-                >
-                  {angkets.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.is_active ? "● [Aktif] " : "○ [Nonaktif] "}
-                      {a.judul} {a.tahun_ajaran ? `(${a.tahun_ajaran})` : ""} — {a._count?.respon || 0} Responden
-                    </option>
-                  ))}
-                </select>
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-3 flex-1">
+                <div className="w-full sm:min-w-[280px] sm:flex-1 max-w-xl">
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                    Pilih Angket AKPD
+                  </label>
+                  <select
+                    value={selectedAngketId || ""}
+                    onChange={(e) => handleSelectAngket(e.target.value)}
+                    className="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 bg-white outline-none focus:border-emerald-400"
+                  >
+                    {angkets.map((a) => {
+                      const kelasInfo = formatTargetKelasText(a.target_kelas, kelasList, 2);
+                      return (
+                        <option key={a.id} value={a.id}>
+                          {a.is_active ? "● [Aktif] " : "○ [Nonaktif] "}
+                          {a.judul} {a.tahun_ajaran ? `(${a.tahun_ajaran})` : ""} •{" "}
+                          {a.target_kelas ? `Kelas: ${kelasInfo}` : "Semua Kelas"} — {a._count?.respon || 0} Responden
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+
+                <div className="w-full sm:w-auto sm:min-w-[180px]">
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                    Filter Analisis per Kelas
+                  </label>
+                  <select
+                    value={filterKelas}
+                    onChange={(e) => handleFilterKelasChange(e.target.value)}
+                    className="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 bg-white outline-none focus:border-emerald-400"
+                  >
+                    <option value="">Semua Kelas Sasaran</option>
+                    {getTargetKelasList(angketDetail?.target_kelas, kelasList).map((k) => (
+                      <option key={k.id} value={k.id}>
+                        {k.nama}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
-              <div className="w-full sm:w-auto sm:min-w-[180px]">
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                  Filter Analisis per Kelas
-                </label>
-                <select
-                  value={filterKelas}
-                  onChange={(e) => handleFilterKelasChange(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 bg-white outline-none focus:border-emerald-400"
-                >
-                  <option value="">Semua Kelas Sasaran</option>
-                  {kelasList.map((k) => (
-                    <option key={k.id} value={k.id}>
-                      {k.nama}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {angketDetail && (
+                <div className="flex flex-wrap items-center gap-2 pt-2 lg:pt-4">
+                  <button
+                    onClick={handleToggleStatus}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-colors ${
+                      angketDetail.is_active
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                        : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
+                    }`}
+                  >
+                    <Power size={14} /> {angketDetail.is_active ? "Aktif (Klik Nonaktifkan)" : "Nonaktif (Klik Aktifkan)"}
+                  </button>
+                  <button
+                    onClick={openEditAngketModal}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-colors"
+                  >
+                    <Edit2 size={14} /> Edit Info
+                  </button>
+                  <button
+                    onClick={handleDeleteAngket}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors"
+                  >
+                    <Trash2 size={14} /> Hapus
+                  </button>
+                </div>
+              )}
             </div>
 
             {angketDetail && (
-              <div className="flex flex-wrap items-center gap-2 pt-2 lg:pt-4">
-                <button
-                  onClick={handleToggleStatus}
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-colors ${
-                    angketDetail.is_active
-                      ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
-                      : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
-                  }`}
-                >
-                  <Power size={14} /> {angketDetail.is_active ? "Aktif (Klik Nonaktifkan)" : "Nonaktif (Klik Aktifkan)"}
-                </button>
-                <button
-                  onClick={openEditAngketModal}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-colors"
-                >
-                  <Edit2 size={14} /> Edit Info
-                </button>
-                <button
-                  onClick={handleDeleteAngket}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors"
-                >
-                  <Trash2 size={14} /> Hapus
-                </button>
+              <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 text-xs">
+                <span className="font-bold text-slate-500 uppercase tracking-wider text-[10px] mr-1">
+                  Sasaran Kelas:
+                </span>
+                {parseTargetKelasIds(angketDetail.target_kelas).length === 0 ? (
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                    Semua Kelas
+                  </span>
+                ) : (
+                  getTargetKelasList(angketDetail.target_kelas, kelasList).map((k) => (
+                    <span
+                      key={k.id}
+                      className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                    >
+                      {k.nama}
+                    </span>
+                  ))
+                )}
               </div>
             )}
           </div>

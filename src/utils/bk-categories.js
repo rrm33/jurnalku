@@ -86,3 +86,30 @@ export const BK_KATEGORI_META = {
 export function getBkKategoriMeta(kategori) {
   return BK_KATEGORI_META[kategori] || BK_KATEGORI_META["Lainnya"];
 }
+
+/** Memecah string ID kelas sasaran (mis. "1,2,3") menjadi array number valid. */
+export function parseTargetKelasIds(targetKelasStr) {
+  if (!targetKelasStr) return [];
+  return String(targetKelasStr)
+    .split(",")
+    .map((x) => parseInt(x.trim(), 10))
+    .filter((x) => !Number.isNaN(x));
+}
+
+/** Mengembalikan daftar kelas sasaran yang sesuai dari kelasList (atau seluruh kelasList jika sasaran kosong). */
+export function getTargetKelasList(targetKelasStr, kelasList = []) {
+  const ids = parseTargetKelasIds(targetKelasStr);
+  if (ids.length === 0) return kelasList;
+  const idSet = new Set(ids);
+  return kelasList.filter((k) => idSet.has(k.id));
+}
+
+/** Menghasilkan ringkasan teks kelas sasaran untuk dropdown option atau label ringkas. */
+export function formatTargetKelasText(targetKelasStr, kelasList = [], maxNames = 3) {
+  const ids = parseTargetKelasIds(targetKelasStr);
+  if (ids.length === 0) return "Semua Kelas";
+  const matched = getTargetKelasList(targetKelasStr, kelasList).map((k) => k.nama);
+  if (matched.length === 0) return "Semua Kelas";
+  if (matched.length <= maxNames) return matched.join(", ");
+  return `${matched.slice(0, maxNames).join(", ")} (+${matched.length - maxNames})`;
+}
