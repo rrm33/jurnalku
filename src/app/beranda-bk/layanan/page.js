@@ -86,6 +86,7 @@ export default function LayananBkPage() {
   const [kelasList, setKelasList] = useState([]);
   const [sekolahKop, setSekolahKop] = useState(null);
   const [defaultTahunAjaran, setDefaultTahunAjaran] = useState("2026/2027");
+  const [isKopEditable, setIsKopEditable] = useState(false);
 
   // Modal Pengaturan Kop Surat & TTD PDF
   const [isKopModalOpen, setIsKopModalOpen] = useState(false);
@@ -172,6 +173,7 @@ export default function LayananBkPage() {
     setKelasList(res.data.kelasList || []);
     if (res.data.sekolahKop) setSekolahKop(res.data.sekolahKop);
     if (res.data.defaultTahunAjaran) setDefaultTahunAjaran(res.data.defaultTahunAjaran);
+    setIsKopEditable(Boolean(res.data.isKopEditable));
     setLoading(false);
   };
 
@@ -195,6 +197,7 @@ export default function LayananBkPage() {
       setKelasList(res.data.kelasList || []);
       if (res.data.sekolahKop) setSekolahKop(res.data.sekolahKop);
       if (res.data.defaultTahunAjaran) setDefaultTahunAjaran(res.data.defaultTahunAjaran);
+      setIsKopEditable(Boolean(res.data.isKopEditable));
       setLoading(false);
     });
     return () => {
@@ -707,13 +710,15 @@ export default function LayananBkPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <button
-            onClick={openKopModal}
-            className="inline-flex items-center gap-2 px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-bold rounded-xl shadow-sm transition-colors"
-            title="Atur Kop Surat, Logo Pemprov, dan Tanda Tangan Kepala Sekolah PDF"
-          >
-            <Settings size={16} /> Kop &amp; TTD PDF
-          </button>
+          {isKopEditable && (
+            <button
+              onClick={openKopModal}
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-bold rounded-xl shadow-sm transition-colors"
+              title="Atur Kop Surat, Logo Pemprov, dan Tanda Tangan Kepala Sekolah PDF"
+            >
+              <Settings size={16} /> Kop &amp; TTD PDF
+            </button>
+          )}
           <button
             onClick={handleOpenPdf}
             className="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold rounded-xl shadow-sm transition-colors"

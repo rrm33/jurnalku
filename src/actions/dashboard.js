@@ -7,6 +7,7 @@ import { isStaffSession, isBkOrAdminSession } from "@/lib/session";
 import { computeAkpdAnalysis, parseTargetKelas } from "@/utils/akpd-template";
 import { computeBakatMinatAnalysis } from "@/utils/bakat-minat-template";
 import { BK_KATEGORI_LIST, getBkKategoriMeta } from "@/utils/bk-categories";
+import { getBkGuidanceScope, isTargetInBkScope } from "@/lib/bk-scope";
 
 export async function getDashboardStats() {
   noStore();
@@ -134,20 +135,28 @@ export async function getBkDashboardStats() {
       select: { nama: true, gender: true, nip: true, role: true },
     });
 
+    const bkScope = await getBkGuidanceScope(prisma, session);
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    const siswaWhere = bkScope.isScoped ? { kelas_id: { in: bkScope.kelasIds } } : undefined;
+    const kelasWhere = bkScope.isScoped ? { id: { in: bkScope.kelasIds } } : undefined;
+    const catatanWhere = bkScope.isScoped
+      ? { OR: [{ kelas_id: { in: bkScope.kelasIds } }, { siswa: { kelas_id: { in: bkScope.kelasIds } } }] }
+      : undefined;
 
     const [
       totalSiswa,
       totalKelas,
       allCatatan,
-      latestAkpd,
-      latestBakatMinat,
+      activeAkpdList,
+      activeBakatMinatList,
       allSiswaTarget,
     ] = await Promise.all([
-      prisma.siswa.count(),
-      prisma.kelas.count(),
+      prisma.siswa.count({ where: siswaWhere }),
+      prisma.kelas.count({ where: kelasWhere }),
       prisma.catatanBk.findMany({
+        where: catatanWhere,
         include: {
           siswa: {
             select: {
@@ -165,7 +174,7 @@ export async function getBkDashboardStats() {
         },
         orderBy: [{ tanggal: "asc" }, { created_at: "desc" }],
       }),
-      prisma.akpdAngket.findFirst({
+      prisma.akpdAngket.findMany({
         where: { is_active: true, deleted_at: null },
         include: {
           butirs: true,
@@ -173,7 +182,7 @@ export async function getBkDashboardStats() {
         },
         orderBy: { created_at: "desc" },
       }),
-      prisma.bakatMinatTes.findFirst({
+      prisma.bakatMinatTes.findMany({
         where: { is_active: true, deleted_at: null },
         include: {
           butirs: true,
@@ -182,9 +191,13 @@ export async function getBkDashboardStats() {
         orderBy: { created_at: "desc" },
       }),
       prisma.siswa.findMany({
+        where: siswaWhere,
         select: { id: true, nisn: true, nama: true, kelas_id: true, kelas: { select: { id: true, nama: true } } },
       }),
     ]);
+
+    const latestAkpd = activeAkpdList.find((a) => isTargetInBkScope(a.target_kelas, bkScope)) || null;
+    const latestBakatMinat = activeBakatMinatList.find((t) => isTargetInBkScope(t.target_kelas, bkScope)) || null;
 
     const totalLayanan = allCatatan.length;
     const layananBulanIni = allCatatan.filter((c) => new Date(c.tanggal) >= startOfMonth).length;

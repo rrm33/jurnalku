@@ -121,7 +121,7 @@ export default function TeacherMobileNav({ notifications, currentUser, onLogout 
                     <FileSpreadsheet size={18} />
                   </div>
                   <div className="flex-1">
-                    <h3 className="font-bold text-emerald-900 text-sm">Asesmen BK (AKPD)</h3>
+                    <h3 className="font-bold text-emerald-900 text-sm">AKPD</h3>
                     <p className="text-xs text-emerald-700">Angket kebutuhan peserta didik</p>
                   </div>
                 </button>

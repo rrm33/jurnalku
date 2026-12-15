@@ -178,7 +178,7 @@ export default function BerandaLayout({ children }) {
               </button>
 
               <button onClick={() => handleNavigation("/beranda/asesmen-bk")} className={getMenuClass("/beranda/asesmen-bk")}>
-                <FileSpreadsheet size={18} /> Asesmen BK (AKPD)
+                <FileSpreadsheet size={18} /> AKPD
               </button>
 
               <button onClick={() => handleNavigation("/beranda/bakat-minat-bk")} className={getMenuClass("/beranda/bakat-minat-bk")}>

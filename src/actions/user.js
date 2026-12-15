@@ -12,26 +12,33 @@ export async function getAllUsers() {
       return { success: false, message: "Akses ditolak" };
     }
 
-    const users = await prisma.guru.findMany({
-      orderBy: { id: "asc" },
-      select: {
-        id: true,
-        nip: true,
-        nama: true,
-        gender: true,
-        email: true,
-        hp: true,
-        foto: true,
-        role: true,
-      }
-    });
+    const [users, kelasList] = await Promise.all([
+      prisma.guru.findMany({
+        orderBy: { id: "asc" },
+        select: {
+          id: true,
+          nip: true,
+          nama: true,
+          gender: true,
+          email: true,
+          hp: true,
+          foto: true,
+          role: true,
+          kelas_bimbingan: true,
+        },
+      }),
+      prisma.kelas.findMany({
+        select: { id: true, nama: true },
+        orderBy: { nama: "asc" },
+      }),
+    ]);
 
     const mapped = users.map(u => ({
       ...u,
       role: u.role || (u.id === 1 ? "admin" : "guru")
     }));
 
-    return { success: true, data: mapped, currentUserId: session.id };
+    return { success: true, data: mapped, kelasList, currentUserId: session.id };
   } catch (error) {
     console.error("Error getAllUsers:", error);
     return { success: false, message: error.message };
@@ -55,6 +62,15 @@ export async function saveUser(formDataPayload) {
     const rawRole = formDataPayload.get("role")?.trim() || "guru";
     const role = ["guru", "admin", "bk"].includes(rawRole) ? rawRole : "guru";
     const password = formDataPayload.get("password")?.trim();
+    const rawKelasBimbingan = (formDataPayload.get("kelas_bimbingan") || "").toString().trim();
+    const kelas_bimbingan =
+      role === "bk" && rawKelasBimbingan
+        ? rawKelasBimbingan
+            .split(",")
+            .map((x) => parseInt(x.trim(), 10))
+            .filter((x) => !Number.isNaN(x))
+            .join(",") || null
+        : null;
 
     if (!nip || !nama) {
       return { success: false, message: "NIP dan Nama Lengkap wajib diisi!" };
@@ -78,6 +94,7 @@ export async function saveUser(formDataPayload) {
         email,
         hp,
         role,
+        kelas_bimbingan,
         ...(password ? { password } : {})
       };
 
@@ -101,6 +118,7 @@ export async function saveUser(formDataPayload) {
           email,
           hp,
           role,
+          kelas_bimbingan,
           password: password || "123456"
         }
       });

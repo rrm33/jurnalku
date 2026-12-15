@@ -9,6 +9,7 @@ import {
   parseTargetKelas,
   computeAkpdAnalysis,
 } from "@/utils/akpd-template";
+import { getBkGuidanceScope, isTargetInBkScope, buildAssessmentSiswaWhere } from "@/lib/bk-scope";
 
 function revalidateAkpdPaths() {
   revalidatePath("/beranda-bk/asesmen");
@@ -25,6 +26,9 @@ export async function getAkpdDashboardData() {
       return { success: false, message: "Akses ditolak: Hanya Guru BK dan Administrator." };
     }
 
+    const bkScope = await getBkGuidanceScope(prisma, session);
+    const kelasWhere = bkScope.isScoped ? { id: { in: bkScope.kelasIds } } : undefined;
+
     const [angkets, deletedCount, kelasList] = await Promise.all([
       prisma.akpdAngket.findMany({
         where: { deleted_at: null },
@@ -38,15 +42,18 @@ export async function getAkpdDashboardData() {
         where: { deleted_at: { not: null } },
       }),
       prisma.kelas.findMany({
+        where: kelasWhere,
         select: { id: true, nama: true },
         orderBy: { nama: "asc" },
       }),
     ]);
 
+    const filteredAngkets = angkets.filter((a) => isTargetInBkScope(a.target_kelas, bkScope));
+
     return {
       success: true,
       data: {
-        angkets: JSON.parse(JSON.stringify(angkets)),
+        angkets: JSON.parse(JSON.stringify(filteredAngkets)),
         deletedCount,
         kelasList: JSON.parse(JSON.stringify(kelasList)),
       },
@@ -67,10 +74,13 @@ export async function saveAkpdAngket(payload) {
     const judul = (payload.judul || "").trim();
     const deskripsi = (payload.deskripsi || "").trim() || null;
     const tahun_ajaran = (payload.tahun_ajaran || "").trim() || null;
+    const bkScope = await getBkGuidanceScope(prisma, session);
     const targetIds = Array.isArray(payload.target_kelas_ids)
       ? payload.target_kelas_ids.map((x) => parseInt(x, 10)).filter((x) => !Number.isNaN(x))
       : [];
-    const target_kelas = targetIds.length > 0 ? targetIds.join(",") : null;
+    const effectiveTargetIds =
+      targetIds.length > 0 ? targetIds : bkScope.isScoped ? bkScope.kelasIds : [];
+    const target_kelas = effectiveTargetIds.length > 0 ? effectiveTargetIds.join(",") : null;
     const is_active = payload.is_active !== false;
 
     if (!judul) {
@@ -260,19 +270,8 @@ export async function getAkpdDetailAndResults(angketId, filterKelasId = null) {
       return { success: false, message: "Angket AKPD tidak ditemukan." };
     }
 
-    const targetKelasIds = parseTargetKelas(angket.target_kelas);
-    const parsedFilterKelas = filterKelasId ? parseInt(filterKelasId, 10) : null;
-
-    const siswaWhere = {};
-    if (parsedFilterKelas && !Number.isNaN(parsedFilterKelas)) {
-      if (targetKelasIds.length > 0 && !targetKelasIds.includes(parsedFilterKelas)) {
-        siswaWhere.id = -1; // Kelas di luar sasaran angket
-      } else {
-        siswaWhere.kelas_id = parsedFilterKelas;
-      }
-    } else if (targetKelasIds.length > 0) {
-      siswaWhere.kelas_id = { in: targetKelasIds };
-    }
+    const bkScope = await getBkGuidanceScope(prisma, session);
+    const siswaWhere = buildAssessmentSiswaWhere(angket.target_kelas, filterKelasId, bkScope);
 
     const targetSiswaList = await prisma.siswa.findMany({
       where: siswaWhere,

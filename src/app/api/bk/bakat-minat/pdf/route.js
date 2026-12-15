@@ -3,7 +3,8 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies, isBkOrAdminSession } from "@/lib/session";
-import { parseTargetKelas, computeBakatMinatAnalysis } from "@/utils/bakat-minat-template";
+import { computeBakatMinatAnalysis } from "@/utils/bakat-minat-template";
+import { getBkGuidanceScope, buildAssessmentSiswaWhere } from "@/lib/bk-scope";
 
 export const dynamic = "force-dynamic";
 
@@ -33,17 +34,8 @@ export async function GET(request) {
       return NextResponse.json({ message: "Tes Bakat Minat tidak ditemukan." }, { status: 404 });
     }
 
-    const targetKelasIds = parseTargetKelas(tes.target_kelas);
-    const siswaWhere = {};
-    if (!Number.isNaN(kelasId)) {
-      if (targetKelasIds.length > 0 && !targetKelasIds.includes(kelasId)) {
-        siswaWhere.id = -1;
-      } else {
-        siswaWhere.kelas_id = kelasId;
-      }
-    } else if (targetKelasIds.length > 0) {
-      siswaWhere.kelas_id = { in: targetKelasIds };
-    }
+    const bkScope = await getBkGuidanceScope(prisma, session);
+    const siswaWhere = buildAssessmentSiswaWhere(tes.target_kelas, !Number.isNaN(kelasId) ? kelasId : null, bkScope);
 
     const [targetSiswaList, kelasObj] = await Promise.all([
       prisma.siswa.findMany({

@@ -2,9 +2,10 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath, unstable_noStore as noStore } from "next/cache";
-import { getSessionFromCookies } from "@/lib/session";
+import { getSessionFromCookies, isBkOrAdminSession } from "@/lib/session";
 import { DEFAULT_SEKOLAH_KOP, getSekolahKopConfig } from "@/lib/bk-kop";
 import { saveImageToUploads, deleteUploadIfOwned } from "@/lib/upload-helper";
+import { parseTargetKelasIds } from "@/utils/bk-categories";
 
 function isAdminSession(session) {
   return Boolean(session && (session.role === "admin" || session.id === 1));
@@ -148,5 +149,78 @@ export async function saveAdminPengaturan(formData) {
   } catch (error) {
     console.error("Error saveAdminPengaturan:", error);
     return { success: false, message: "Gagal menyimpan pengaturan." };
+  }
+}
+
+export async function getBkKelasBimbingan() {
+  noStore();
+  try {
+    const session = await getSessionFromCookies();
+    if (!isBkOrAdminSession(session)) {
+      return { success: false, message: "Akses ditolak: Hanya Guru BK dan Administrator." };
+    }
+
+    const guruId = parseInt(session.id, 10);
+    const [guru, kelasList] = await Promise.all([
+      prisma.guru.findUnique({
+        where: { id: guruId },
+        select: { id: true, nama: true, role: true, kelas_bimbingan: true },
+      }),
+      prisma.kelas.findMany({
+        select: { id: true, nama: true },
+        orderBy: [{ nama: "asc" }],
+      }),
+    ]);
+
+    return {
+      success: true,
+      data: {
+        isAdmin: isAdminSession(session),
+        namaGuru: guru?.nama || session.nama || "Guru BK",
+        selectedKelasIds: parseTargetKelasIds(guru?.kelas_bimbingan),
+        kelasList: JSON.parse(JSON.stringify(kelasList)),
+      },
+    };
+  } catch (error) {
+    console.error("Error getBkKelasBimbingan:", error);
+    return { success: false, message: "Gagal memuat pengaturan kelas bimbingan." };
+  }
+}
+
+export async function saveBkKelasBimbingan(kelasIds) {
+  try {
+    const session = await getSessionFromCookies();
+    if (!isBkOrAdminSession(session)) {
+      return { success: false, message: "Akses ditolak." };
+    }
+
+    const guruId = parseInt(session.id, 10);
+    const cleanIds = Array.isArray(kelasIds)
+      ? [...new Set(kelasIds.map((x) => parseInt(x, 10)).filter((x) => !Number.isNaN(x)))]
+      : [];
+
+    await prisma.guru.update({
+      where: { id: guruId },
+      data: {
+        kelas_bimbingan: cleanIds.length > 0 ? cleanIds.join(",") : null,
+      },
+    });
+
+    revalidatePath("/beranda-bk");
+    revalidatePath("/beranda-bk/pengaturan");
+    revalidatePath("/beranda-bk/layanan");
+    revalidatePath("/beranda-bk/asesmen");
+    revalidatePath("/beranda-bk/bakat-minat");
+
+    return {
+      success: true,
+      message:
+        cleanIds.length > 0
+          ? `Kelas bimbingan berhasil disimpan (${cleanIds.length} kelas dipilih).`
+          : "Kelas bimbingan dikosongkan. Semua kelas akan ditampilkan.",
+    };
+  } catch (error) {
+    console.error("Error saveBkKelasBimbingan:", error);
+    return { success: false, message: "Gagal menyimpan pengaturan kelas bimbingan." };
   }
 }

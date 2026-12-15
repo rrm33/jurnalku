@@ -3,6 +3,7 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies, isBkOrAdminSession } from "@/lib/session";
+import { getBkGuidanceScope } from "@/lib/bk-scope";
 
 export const dynamic = "force-dynamic";
 
@@ -21,17 +22,33 @@ export async function GET(request) {
     const startDate = searchParams.get("startDate") || "";
     const endDate = searchParams.get("endDate") || "";
 
+    const bkScope = await getBkGuidanceScope(prisma, session);
+
     const where = {};
+    const andClauses = [];
     if (kategori) where.kategori = kategori;
     if (status) where.status = status;
+    if (bkScope.isScoped) {
+      andClauses.push({
+        OR: [
+          { kelas_id: { in: bkScope.kelasIds } },
+          { siswa: { kelas_id: { in: bkScope.kelasIds } } },
+        ],
+      });
+    }
     if (kelasId) {
       const parsedKelasId = parseInt(kelasId);
       if (!Number.isNaN(parsedKelasId)) {
-        where.OR = [
-          { kelas_id: parsedKelasId },
-          { siswa: { kelas_id: parsedKelasId } },
-        ];
+        andClauses.push({
+          OR: [
+            { kelas_id: parsedKelasId },
+            { siswa: { kelas_id: parsedKelasId } },
+          ],
+        });
       }
+    }
+    if (andClauses.length > 0) {
+      where.AND = andClauses;
     }
     if (startDate || endDate) {
       where.tanggal = {};

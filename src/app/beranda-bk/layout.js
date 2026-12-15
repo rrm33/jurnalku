@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BookOpen, Users, LogOut, User, Home, Map,
-  ClipboardList, Crop, ArrowLeftRight, HeartHandshake, FileSpreadsheet, Compass
+  ClipboardList, Crop, ArrowLeftRight, HeartHandshake, FileSpreadsheet, Compass, Settings
 } from "lucide-react";
 import DbIndicator from "@/components/DbIndicator";
 import BkMobileNav from "@/components/BkMobileNav";
@@ -114,7 +114,7 @@ export default function BerandaBkLayout({ children }) {
             </button>
 
             <button onClick={() => handleNavigation("/beranda-bk/asesmen")} className={getMenuClass("/beranda-bk/asesmen")}>
-              <FileSpreadsheet size={18} /> Asesmen BK (AKPD)
+              <FileSpreadsheet size={18} /> AKPD
             </button>
 
             <button onClick={() => handleNavigation("/beranda-bk/bakat-minat")} className={getMenuClass("/beranda-bk/bakat-minat")}>
@@ -163,6 +163,10 @@ export default function BerandaBkLayout({ children }) {
 
             <button onClick={() => handleNavigation("/beranda-bk/profil")} className={getMenuClass("/beranda-bk/profil")}>
               <User size={18} /> Profil Saya
+            </button>
+
+            <button onClick={() => handleNavigation("/beranda-bk/pengaturan")} className={getMenuClass("/beranda-bk/pengaturan")}>
+              <Settings size={18} /> Pengaturan
             </button>
           </CollapsibleSidebarGroup>
         </nav>

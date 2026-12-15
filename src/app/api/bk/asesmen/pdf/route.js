@@ -3,7 +3,8 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { prisma } from "@/lib/prisma";
 import { getSessionFromCookies, isBkOrAdminSession } from "@/lib/session";
-import { parseTargetKelas, computeAkpdAnalysis } from "@/utils/akpd-template";
+import { computeAkpdAnalysis } from "@/utils/akpd-template";
+import { getBkGuidanceScope, buildAssessmentSiswaWhere } from "@/lib/bk-scope";
 
 export const dynamic = "force-dynamic";
 
@@ -33,17 +34,8 @@ export async function GET(request) {
       return NextResponse.json({ message: "Angket AKPD tidak ditemukan." }, { status: 404 });
     }
 
-    const targetKelasIds = parseTargetKelas(angket.target_kelas);
-    const siswaWhere = {};
-    if (!Number.isNaN(kelasId)) {
-      if (targetKelasIds.length > 0 && !targetKelasIds.includes(kelasId)) {
-        siswaWhere.id = -1;
-      } else {
-        siswaWhere.kelas_id = kelasId;
-      }
-    } else if (targetKelasIds.length > 0) {
-      siswaWhere.kelas_id = { in: targetKelasIds };
-    }
+    const bkScope = await getBkGuidanceScope(prisma, session);
+    const siswaWhere = buildAssessmentSiswaWhere(angket.target_kelas, !Number.isNaN(kelasId) ? kelasId : null, bkScope);
 
     const [targetSiswaList, kelasObj] = await Promise.all([
       prisma.siswa.findMany({

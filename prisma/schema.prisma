@@ -19,9 +19,10 @@ model Guru {
   hp       String?
   nik      String?
   kk       String?
-  foto     String?
-  password String?
-  role     String?  @default("guru")
+  foto             String?
+  password         String?
+  role             String?  @default("guru")
+  kelas_bimbingan  String?  @db.Text
   
   rpps     Rpp[]
   informasi Informasi[]

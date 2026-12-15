@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { getAllUsers, saveUser, deleteUser, resetPasswordUser } from "@/actions/user";
+import { parseTargetKelasIds, formatTargetKelasText } from "@/utils/bk-categories";
 import { 
   Users, UserPlus, Search, Edit2, Trash2, KeyRound, 
   ShieldCheck, UserCheck, Mail, Phone, Hash, X, Check, AlertCircle, HeartHandshake 
@@ -10,6 +11,7 @@ import Swal from "sweetalert2";
 
 export default function MasterUserPage() {
   const [userList, setUserList] = useState([]);
+  const [kelasList, setKelasList] = useState([]);
   const [currentUserId, setCurrentUserId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -25,6 +27,7 @@ export default function MasterUserPage() {
     email: "",
     hp: "",
     role: "guru",
+    kelas_bimbingan_ids: [],
     password: ""
   });
 
@@ -37,6 +40,7 @@ export default function MasterUserPage() {
     const res = await getAllUsers();
     if (res.success) {
       setUserList(res.data);
+      setKelasList(res.kelasList || []);
       setCurrentUserId(res.currentUserId);
     } else {
       Swal.fire("Error", res.message || "Gagal memuat data user", "error");
@@ -45,7 +49,21 @@ export default function MasterUserPage() {
   };
 
   useEffect(() => {
-    fetchData();
+    let active = true;
+    getAllUsers().then((res) => {
+      if (!active) return;
+      if (res.success) {
+        setUserList(res.data);
+        setKelasList(res.kelasList || []);
+        setCurrentUserId(res.currentUserId);
+      } else {
+        Swal.fire("Error", res.message || "Gagal memuat data user", "error");
+      }
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleOpenAdd = () => {
@@ -57,6 +75,7 @@ export default function MasterUserPage() {
       email: "",
       hp: "",
       role: "guru",
+      kelas_bimbingan_ids: [],
       password: ""
     });
     setIsOpen(true);
@@ -71,6 +90,7 @@ export default function MasterUserPage() {
       email: user.email || "",
       hp: user.hp || "",
       role: user.role || "guru",
+      kelas_bimbingan_ids: parseTargetKelasIds(user.kelas_bimbingan),
       password: ""
     });
     setIsOpen(true);
@@ -88,6 +108,9 @@ export default function MasterUserPage() {
     payload.append("email", formData.email);
     payload.append("hp", formData.hp);
     payload.append("role", formData.role);
+    if (formData.role === "bk") {
+      payload.append("kelas_bimbingan", (formData.kelas_bimbingan_ids || []).join(","));
+    }
     if (formData.password) payload.append("password", formData.password);
 
     const res = await saveUser(payload);
@@ -321,9 +344,14 @@ export default function MasterUserPage() {
                             <ShieldCheck size={13} /> Administrator
                           </span>
                         ) : user.role === "bk" ? (
-                          <span className="inline-flex items-center gap-1 px-3 py-1 bg-teal-50 text-teal-700 rounded-full text-xs font-bold border border-teal-200">
-                            <HeartHandshake size={13} /> Guru BK
-                          </span>
+                          <div className="space-y-1">
+                            <span className="inline-flex items-center gap-1 px-3 py-1 bg-teal-50 text-teal-700 rounded-full text-xs font-bold border border-teal-200">
+                              <HeartHandshake size={13} /> Guru BK
+                            </span>
+                            <p className="text-[11px] text-slate-500">
+                              Binaan: <b>{formatTargetKelasText(user.kelas_bimbingan, kelasList, 3)}</b>
+                            </p>
+                          </div>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-3 py-1 bg-rose-50 text-rose-700 rounded-full text-xs font-bold border border-rose-200">
                             <UserCheck size={13} /> Guru Pengajar
@@ -395,6 +423,40 @@ export default function MasterUserPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="py-4 space-y-4 overflow-y-auto">
+              {formData.role === "bk" && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                    Kelas Bimbingan (Kosongkan = Semua Kelas)
+                  </label>
+                  <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto p-3 border border-slate-200 rounded-xl bg-slate-50">
+                    {kelasList.map((k) => {
+                      const checked = (formData.kelas_bimbingan_ids || []).includes(k.id);
+                      return (
+                        <button
+                          key={k.id}
+                          type="button"
+                          onClick={() =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              kelas_bimbingan_ids: checked
+                                ? prev.kelas_bimbingan_ids.filter((id) => id !== k.id)
+                                : [...(prev.kelas_bimbingan_ids || []), k.id],
+                            }))
+                          }
+                          className={`px-3 py-1 rounded-lg text-xs font-bold border transition-colors ${
+                            checked
+                              ? "bg-teal-600 text-white border-teal-600"
+                              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                          }`}
+                        >
+                          {k.nama}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                   <Hash size={13} /> NIP (Nomor Induk Pegawai) *
@@ -603,6 +665,40 @@ export default function MasterUserPage() {
                   </label>
                 </div>
               </div>
+
+              {formData.role === "bk" && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                    Kelas Bimbingan (Kosongkan = Semua Kelas)
+                  </label>
+                  <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto p-3 border border-slate-200 rounded-xl bg-slate-50">
+                    {kelasList.map((k) => {
+                      const checked = (formData.kelas_bimbingan_ids || []).includes(k.id);
+                      return (
+                        <button
+                          key={k.id}
+                          type="button"
+                          onClick={() =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              kelas_bimbingan_ids: checked
+                                ? prev.kelas_bimbingan_ids.filter((id) => id !== k.id)
+                                : [...(prev.kelas_bimbingan_ids || []), k.id],
+                            }))
+                          }
+                          className={`px-3 py-1 rounded-lg text-xs font-bold border transition-colors ${
+                            checked
+                              ? "bg-teal-600 text-white border-teal-600"
+                              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                          }`}
+                        >
+                          {k.nama}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">

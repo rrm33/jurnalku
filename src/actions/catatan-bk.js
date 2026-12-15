@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath, unstable_noStore as noStore } from "next/cache";
-import { getSessionFromCookies, isBkOrAdminSession } from "@/lib/session";
+import { getSessionFromCookies, isBkOrAdminSession, isAdminSession } from "@/lib/session";
 import {
   DEFAULT_SEKOLAH_KOP,
   getSekolahKopConfig,
@@ -11,6 +11,7 @@ import {
   inferTahunAjaranFromDate,
 } from "@/lib/bk-kop";
 import { saveImageToUploads, deleteUploadIfOwned } from "@/lib/upload-helper";
+import { getBkGuidanceScope } from "@/lib/bk-scope";
 
 function buildCatatanFields(data, guruId) {
   const kategori = (data.kategori || "").trim();
@@ -81,8 +82,8 @@ export async function uploadLayananBkFotos(formData) {
 export async function savePengaturanKopBk(formData) {
   try {
     const session = await getSessionFromCookies();
-    if (!isBkOrAdminSession(session)) {
-      return { success: false, message: "Akses ditolak." };
+    if (!isAdminSession(session)) {
+      return { success: false, message: "Akses ditolak: Hanya Administrator yang dapat mengubah Kop & Logo Sekolah." };
     }
 
     const instansi = (formData.get("instansi") || "").toString().trim() || DEFAULT_SEKOLAH_KOP.instansi;
@@ -291,8 +292,16 @@ export async function getLayananBkOverview() {
       return { success: false, message: "Akses ditolak: Hanya Guru BK dan Administrator yang dapat mengakses Layanan BK." };
     }
 
+    const bkScope = await getBkGuidanceScope(prisma, session);
+    const catatanWhere = bkScope.isScoped
+      ? { OR: [{ kelas_id: { in: bkScope.kelasIds } }, { siswa: { kelas_id: { in: bkScope.kelasIds } } }] }
+      : undefined;
+    const siswaWhere = bkScope.isScoped ? { kelas_id: { in: bkScope.kelasIds } } : undefined;
+    const kelasWhere = bkScope.isScoped ? { id: { in: bkScope.kelasIds } } : undefined;
+
     const [catatanList, siswaList, kelasList, sekolahKop, activeTa] = await Promise.all([
       prisma.catatanBk.findMany({
+        where: catatanWhere,
         include: {
           siswa: {
             select: {
@@ -312,6 +321,7 @@ export async function getLayananBkOverview() {
         orderBy: [{ tanggal: "desc" }, { created_at: "desc" }],
       }),
       prisma.siswa.findMany({
+        where: siswaWhere,
         select: {
           id: true,
           nisn: true,
@@ -325,6 +335,7 @@ export async function getLayananBkOverview() {
         orderBy: [{ nama: "asc" }],
       }),
       prisma.kelas.findMany({
+        where: kelasWhere,
         select: { id: true, nama: true },
         orderBy: [{ nama: "asc" }],
       }),
@@ -343,6 +354,8 @@ export async function getLayananBkOverview() {
         kelasList: JSON.parse(JSON.stringify(kelasList)),
         sekolahKop: JSON.parse(JSON.stringify(sekolahKop)),
         defaultTahunAjaran: activeTa?.nama || inferTahunAjaranFromDate(),
+        isKopEditable: isAdminSession(session),
+        isBkScoped: bkScope.isScoped,
       },
     };
   } catch (error) {
