@@ -26,7 +26,6 @@ import {
   Calendar,
   Clock,
   CheckCircle2,
-  AlertTriangle,
   Award,
   MessageCircle,
   Home,
@@ -227,8 +226,7 @@ export default function LayananBkPage() {
   const getKategoriStyle = (kategori) => {
     const meta = getBkKategoriMeta(kategori);
     let icon = <FileText size={14} />;
-    if (kategori === "Pelanggaran") icon = <AlertTriangle size={14} />;
-    else if (kategori === "Prestasi") icon = <Award size={14} />;
+    if (kategori === "Prestasi") icon = <Award size={14} />;
     else if (kategori === "Home Visit") icon = <Home size={14} />;
     else if (kategori === "Pemanggilan Orang Tua") icon = <PhoneCall size={14} />;
     else if (
@@ -308,34 +306,29 @@ export default function LayananBkPage() {
         map.set(item.siswa.id, {
           siswa: item.siswa,
           totalCatatan: 0,
-          pelanggaranCount: 0,
           prestasiCount: 0,
           agendaCount: 0,
-          poinPelanggaran: 0,
           poinPrestasi: 0,
-          skorBersih: 0,
           lastTanggal: item.tanggal,
         });
       }
 
       const row = map.get(item.siswa.id);
       row.totalCatatan += 1;
-      if (item.kategori === "Pelanggaran") {
-        row.pelanggaranCount += 1;
-        row.poinPelanggaran += item.poin || 0;
-      } else if (item.kategori === "Prestasi") {
+      if (item.kategori === "Prestasi") {
         row.prestasiCount += 1;
+        row.poinPrestasi += item.poin || 0;
+      } else if (item.poin > 0 && item.kategori !== "Pelanggaran") {
         row.poinPrestasi += item.poin || 0;
       }
       if (item.status !== "Selesai") row.agendaCount += 1;
-      row.skorBersih = row.poinPrestasi - row.poinPelanggaran;
       if (new Date(item.tanggal) > new Date(row.lastTanggal)) {
         row.lastTanggal = item.tanggal;
       }
     }
 
     return Array.from(map.values()).sort(
-      (a, b) => b.poinPelanggaran - a.poinPelanggaran || b.totalCatatan - a.totalCatatan
+      (a, b) => b.poinPrestasi - a.poinPrestasi || b.totalCatatan - a.totalCatatan
     );
   }, [catatanList, filterKelas, search]);
 
@@ -349,9 +342,9 @@ export default function LayananBkPage() {
       return itemYm === ym;
     }).length;
     const perluTindakLanjut = catatanList.filter((c) => c.status !== "Selesai").length;
-    const totalPelanggaran = catatanList.filter((c) => c.kategori === "Pelanggaran").length;
+    const totalLayanan = catatanList.length;
     const totalPrestasi = catatanList.filter((c) => c.kategori === "Prestasi").length;
-    return { bulanIni, perluTindakLanjut, totalPelanggaran, totalPrestasi };
+    return { bulanIni, perluTindakLanjut, totalLayanan, totalPrestasi };
   }, [catatanList]);
 
   // Autocomplete results for hybrid input
@@ -752,10 +745,10 @@ export default function LayananBkPage() {
           <div className="text-2xl md:text-3xl font-black text-amber-700 mt-1">{metrics.perluTindakLanjut}</div>
           <div className="text-xs text-amber-600 mt-0.5 font-medium">Klik untuk pantau jadwal</div>
         </button>
-        <div className="bg-rose-50/70 rounded-2xl border border-rose-200 p-4 shadow-sm">
-          <div className="text-[11px] font-bold text-rose-600 uppercase tracking-wider">Kasus Pelanggaran</div>
-          <div className="text-2xl md:text-3xl font-black text-rose-700 mt-1">{metrics.totalPelanggaran}</div>
-          <div className="text-xs text-rose-600 mt-0.5">Total seluruh riwayat</div>
+        <div className="bg-teal-50/70 rounded-2xl border border-teal-200 p-4 shadow-sm">
+          <div className="text-[11px] font-bold text-teal-700 uppercase tracking-wider">Total Layanan BK</div>
+          <div className="text-2xl md:text-3xl font-black text-teal-800 mt-1">{metrics.totalLayanan}</div>
+          <div className="text-xs text-teal-600 mt-0.5">Total seluruh riwayat</div>
         </div>
         <div className="bg-emerald-50/70 rounded-2xl border border-emerald-200 p-4 shadow-sm">
           <div className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Catatan Prestasi</div>
@@ -994,14 +987,12 @@ export default function LayananBkPage() {
                         {item.poin > 0 && (
                           <span
                             className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-black ${
-                              item.kategori === "Pelanggaran"
-                                ? "bg-rose-600 text-white"
-                                : item.kategori === "Prestasi"
+                              item.kategori === "Prestasi"
                                 ? "bg-emerald-600 text-white"
                                 : "bg-slate-700 text-white"
                             }`}
                           >
-                            {item.kategori === "Pelanggaran" ? `-${item.poin}` : item.kategori === "Prestasi" ? `+${item.poin}` : item.poin} Poin
+                            {item.kategori === "Prestasi" ? `+${item.poin}` : item.poin} Poin
                           </span>
                         )}
                         <span
@@ -1151,9 +1142,8 @@ export default function LayananBkPage() {
                     <th className="p-4">Siswa</th>
                     <th className="p-4">Kelas</th>
                     <th className="p-4 text-center">Total Layanan</th>
-                    <th className="p-4 text-center">Poin Pelanggaran</th>
+                    <th className="p-4 text-center">Jumlah Prestasi</th>
                     <th className="p-4 text-center">Poin Prestasi</th>
-                    <th className="p-4 text-center">Skor Bersih</th>
                     <th className="p-4 text-center">Agenda Aktif</th>
                     <th className="p-4 text-center">Aksi</th>
                   </tr>
@@ -1171,17 +1161,7 @@ export default function LayananBkPage() {
                         </span>
                       </td>
                       <td className="p-4 text-center font-bold text-slate-700">{row.totalCatatan}</td>
-                      <td className="p-4 text-center">
-                        <span
-                          className={`inline-block px-2.5 py-1 rounded-lg text-xs font-black ${
-                            row.poinPelanggaran > 0
-                              ? "bg-rose-50 text-rose-700 border border-rose-200"
-                              : "text-slate-400"
-                          }`}
-                        >
-                          -{row.poinPelanggaran}
-                        </span>
-                      </td>
+                      <td className="p-4 text-center font-bold text-emerald-700">{row.prestasiCount}</td>
                       <td className="p-4 text-center">
                         <span
                           className={`inline-block px-2.5 py-1 rounded-lg text-xs font-black ${
@@ -1191,19 +1171,6 @@ export default function LayananBkPage() {
                           }`}
                         >
                           +{row.poinPrestasi}
-                        </span>
-                      </td>
-                      <td className="p-4 text-center">
-                        <span
-                          className={`font-black text-sm ${
-                            row.skorBersih < 0
-                              ? "text-rose-600"
-                              : row.skorBersih > 0
-                              ? "text-emerald-600"
-                              : "text-slate-600"
-                          }`}
-                        >
-                          {row.skorBersih}
                         </span>
                       </td>
                       <td className="p-4 text-center">
@@ -1417,7 +1384,7 @@ export default function LayananBkPage() {
                       setFormData({
                         ...formData,
                         kategori: nextKat,
-                        poin: nextKat === "Pelanggaran" || nextKat === "Prestasi" ? formData.poin : 0,
+                        poin: nextKat === "Prestasi" ? formData.poin : 0,
                       });
                     }}
                     className="w-full px-3.5 py-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm font-bold text-slate-800 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-100 transition-colors"
@@ -1465,7 +1432,7 @@ export default function LayananBkPage() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Poin {formData.kategori === "Pelanggaran" ? "(Pengurang)" : formData.kategori === "Prestasi" ? "(Penambah)" : "(Opsional)"}
+                    Poin {formData.kategori === "Prestasi" ? "(Penambah)" : "(Opsional)"}
                   </label>
                   <input
                     type="number"

@@ -39,13 +39,9 @@ export async function GET(request) {
       orderBy: [{ tanggal: "desc" }, { created_at: "desc" }],
     });
 
-    const poinPelanggaran = catatanList
-      .filter((c) => c.kategori === "Pelanggaran")
-      .reduce((acc, c) => acc + (c.poin || 0), 0);
     const poinPrestasi = catatanList
       .filter((c) => c.kategori === "Prestasi")
       .reduce((acc, c) => acc + (c.poin || 0), 0);
-    const skorBersih = poinPrestasi - poinPelanggaran;
 
     const doc = new jsPDF({
       orientation: "landscape",
@@ -71,7 +67,7 @@ export async function GET(request) {
       minute: "2-digit",
     });
     doc.text(
-      `Poin Prestasi: +${poinPrestasi}  |  Poin Pelanggaran: -${poinPelanggaran}  |  Skor Bersih: ${skorBersih}`,
+      `Total Catatan: ${catatanList.length}  |  Poin Prestasi: +${poinPrestasi}`,
       283,
       23,
       { align: "right" }
@@ -97,9 +93,7 @@ export async function GET(request) {
         year: "numeric",
       });
       const poinText =
-        c.kategori === "Pelanggaran" && c.poin > 0
-          ? `-${c.poin}`
-          : c.kategori === "Prestasi" && c.poin > 0
+        c.kategori === "Prestasi" && c.poin > 0
           ? `+${c.poin}`
           : String(c.poin || 0);
 

@@ -97,9 +97,6 @@ export async function GET(request) {
         })
       : rawList;
 
-    const poinPelanggaran = filteredList
-      .filter((c) => c.kategori === "Pelanggaran")
-      .reduce((acc, c) => acc + (c.poin || 0), 0);
     const poinPrestasi = filteredList
       .filter((c) => c.kategori === "Prestasi")
       .reduce((acc, c) => acc + (c.poin || 0), 0);
@@ -135,7 +132,7 @@ export async function GET(request) {
     });
 
     doc.text(
-      `Total Layanan: ${filteredList.length}  |  Poin Prestasi: +${poinPrestasi}  |  Poin Pelanggaran: -${poinPelanggaran}`,
+      `Total Layanan: ${filteredList.length}  |  Poin Prestasi: +${poinPrestasi}`,
       283,
       23,
       { align: "right" }
@@ -165,8 +162,6 @@ export async function GET(request) {
         c.poin > 0
           ? c.kategori === "Prestasi"
             ? `+${c.poin}`
-            : c.kategori === "Pelanggaran"
-            ? `-${c.poin}`
             : `${c.poin}`
           : "-";
 

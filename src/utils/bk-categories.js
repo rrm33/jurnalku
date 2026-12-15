@@ -6,7 +6,6 @@ export const BK_KATEGORI_LIST = [
   "Konsultasi",
   "Home Visit",
   "Pemanggilan Orang Tua",
-  "Pelanggaran",
   "Prestasi",
   "Lainnya",
 ];

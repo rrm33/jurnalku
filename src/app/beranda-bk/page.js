@@ -13,7 +13,6 @@ import {
   FileSpreadsheet,
   Compass,
   CalendarClock,
-  AlertTriangle,
   Award,
   ChevronRight,
   Calendar,
@@ -127,14 +126,14 @@ export default function DashboardBkPage() {
           </div>
         </button>
 
-        <div className="bg-rose-50/50 p-4 md:p-5 rounded-2xl border border-rose-200 shadow-sm flex items-center gap-3 md:gap-4">
-          <div className="w-11 h-11 md:w-12 md:h-12 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-            <AlertTriangle size={22} />
+        <div className="bg-teal-50/50 p-4 md:p-5 rounded-2xl border border-teal-200 shadow-sm flex items-center gap-3 md:gap-4">
+          <div className="w-11 h-11 md:w-12 md:h-12 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center shrink-0">
+            <HeartHandshake size={22} />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] md:text-xs font-bold text-rose-600 uppercase tracking-wider">Pelanggaran</p>
-            <h3 className="text-2xl md:text-3xl font-black text-rose-800">{stats.totalPelanggaran}</h3>
-            <p className="text-[11px] text-rose-600 font-semibold truncate">Total -{stats.totalPoinPelanggaran} poin</p>
+            <p className="text-[10px] md:text-xs font-bold text-teal-600 uppercase tracking-wider">Total Layanan</p>
+            <h3 className="text-2xl md:text-3xl font-black text-teal-800">{stats.totalLayanan}</h3>
+            <p className="text-[11px] text-teal-600 font-semibold truncate">Seluruh riwayat tercatat</p>
           </div>
         </div>
 
@@ -156,7 +155,7 @@ export default function DashboardBkPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
             <div>
               <h3 className="text-base md:text-lg font-bold text-slate-800">Sebaran Layanan BK per Kategori</h3>
-              <p className="text-xs text-slate-500">Rekap seluruh pencatatan konseling, pelanggaran, prestasi, home visit &amp; pemanggilan.</p>
+              <p className="text-xs text-slate-500">Rekap seluruh pencatatan konseling, bimbingan, prestasi, home visit &amp; pemanggilan.</p>
             </div>
           </div>
 

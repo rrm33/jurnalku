@@ -5,7 +5,7 @@ import { useParams, usePathname, useRouter, useSearchParams } from "next/navigat
 import { getCatatanBkBySiswa, saveCatatanBk, deleteCatatanBk } from "@/actions/catatan-bk";
 import { BK_KATEGORI_LIST, BK_STATUS_LIST, getBkKategoriMeta } from "@/utils/bk-categories";
 import {
-  ArrowLeft, Plus, Edit2, Trash2, Award, AlertTriangle, MessageCircle,
+  ArrowLeft, Plus, Edit2, Trash2, Award, MessageCircle,
   Home, PhoneCall, FileText, Printer, Search, X, Calendar, UserCheck, CheckCircle2, Clock
 } from "lucide-react";
 import Swal from "sweetalert2";
@@ -176,8 +176,7 @@ function CatatanBkSiswaContent() {
   const getKategoriStyle = (kategori) => {
     const meta = getBkKategoriMeta(kategori);
     let icon = <FileText size={14} />;
-    if (kategori === "Pelanggaran") icon = <AlertTriangle size={14} />;
-    else if (kategori === "Prestasi") icon = <Award size={14} />;
+    if (kategori === "Prestasi") icon = <Award size={14} />;
     else if (kategori === "Home Visit") icon = <Home size={14} />;
     else if (kategori === "Pemanggilan Orang Tua") icon = <PhoneCall size={14} />;
     else if (
@@ -204,13 +203,11 @@ function CatatanBkSiswaContent() {
 
   if (!siswa) return null;
 
-  const totalPelanggaranPoin = catatanList
-    .filter((c) => c.kategori === "Pelanggaran")
-    .reduce((acc, c) => acc + (c.poin || 0), 0);
   const totalPrestasiPoin = catatanList
     .filter((c) => c.kategori === "Prestasi")
     .reduce((acc, c) => acc + (c.poin || 0), 0);
-  const skorBersih = totalPrestasiPoin - totalPelanggaranPoin;
+  const totalSelesai = catatanList.filter((c) => c.status === "Selesai").length;
+  const totalAgenda = catatanList.filter((c) => c.status !== "Selesai").length;
 
   const filteredList = catatanList.filter((item) => {
     const matchKat = !filterKategori || item.kategori === filterKategori;
@@ -305,19 +302,17 @@ function CatatanBkSiswaContent() {
           <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Catatan</p>
           <h3 className="text-2xl font-black text-slate-800 mt-1">{catatanList.length}</h3>
         </div>
-        <div className="bg-rose-50/70 p-4 rounded-2xl border border-rose-200 shadow-sm">
-          <p className="text-[11px] font-bold text-rose-500 uppercase tracking-wider">Poin Pelanggaran</p>
-          <h3 className="text-2xl font-black text-rose-700 mt-1">-{totalPelanggaranPoin}</h3>
+        <div className="bg-teal-50/70 p-4 rounded-2xl border border-teal-200 shadow-sm">
+          <p className="text-[11px] font-bold text-teal-600 uppercase tracking-wider">Layanan Selesai</p>
+          <h3 className="text-2xl font-black text-teal-800 mt-1">{totalSelesai}</h3>
         </div>
         <div className="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 shadow-sm">
           <p className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Poin Prestasi</p>
           <h3 className="text-2xl font-black text-emerald-700 mt-1">+{totalPrestasiPoin}</h3>
         </div>
-        <div className="bg-teal-50/70 p-4 rounded-2xl border border-teal-200 shadow-sm">
-          <p className="text-[11px] font-bold text-teal-600 uppercase tracking-wider">Skor Poin Bersih</p>
-          <h3 className={`text-2xl font-black mt-1 ${skorBersih < 0 ? "text-rose-600" : "text-teal-800"}`}>
-            {skorBersih > 0 ? `+${skorBersih}` : skorBersih}
-          </h3>
+        <div className="bg-amber-50/70 p-4 rounded-2xl border border-amber-200 shadow-sm">
+          <p className="text-[11px] font-bold text-amber-600 uppercase tracking-wider">Agenda / Proses</p>
+          <h3 className="text-2xl font-black text-amber-700 mt-1">{totalAgenda}</h3>
         </div>
       </div>
 
@@ -401,14 +396,12 @@ function CatatanBkSiswaContent() {
                     {item.poin > 0 && (
                       <span
                         className={`px-2.5 py-1 rounded-lg text-xs font-black border ${
-                          item.kategori === "Pelanggaran"
-                            ? "bg-rose-600 text-white border-rose-600"
-                            : item.kategori === "Prestasi"
+                          item.kategori === "Prestasi"
                             ? "bg-emerald-600 text-white border-emerald-600"
                             : "bg-slate-700 text-white border-slate-700"
                         }`}
                       >
-                        {item.kategori === "Pelanggaran" ? `-${item.poin}` : item.kategori === "Prestasi" ? `+${item.poin}` : item.poin} Poin
+                        {item.kategori === "Prestasi" ? `+${item.poin}` : item.poin} Poin
                       </span>
                     )}
                     <span
@@ -564,9 +557,7 @@ function CatatanBkSiswaContent() {
                     className="w-full px-3.5 py-2.5 bg-slate-50 border-2 border-slate-300 rounded-xl text-sm font-bold text-slate-800 outline-none focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-100 transition-colors"
                   />
                   <p className="text-[11px] text-slate-500 mt-1">
-                    {formData.kategori === "Pelanggaran"
-                      ? "Akan dihitung sebagai pengurang skor (-)."
-                      : formData.kategori === "Prestasi"
+                    {formData.kategori === "Prestasi"
                       ? "Akan dihitung sebagai penambah skor (+)."
                       : "Poin pencatatan tambahan."}
                   </p>

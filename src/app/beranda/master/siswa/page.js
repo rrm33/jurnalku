@@ -442,7 +442,7 @@ function SiswaContent() {
                       <button
                         onClick={() => router.push(getCatatanPath(item.id))}
                         className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                        title="Catatan BK (Prestasi, Pelanggaran, Poin & Bimbingan)"
+                        title="Catatan BK (Bimbingan, Konseling, Prestasi & Home Visit)"
                       >
                         <ClipboardList size={16} />
                       </button>

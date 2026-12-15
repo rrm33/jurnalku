@@ -203,12 +203,7 @@ export async function getBkDashboardStats() {
     const layananBulanIni = allCatatan.filter((c) => new Date(c.tanggal) >= startOfMonth).length;
     const agendaPendingList = allCatatan.filter((c) => c.status !== "Selesai");
     const totalAgendaAktif = agendaPendingList.length;
-
-    const totalPelanggaran = allCatatan.filter((c) => c.kategori === "Pelanggaran").length;
     const totalPrestasi = allCatatan.filter((c) => c.kategori === "Prestasi").length;
-    const totalPoinPelanggaran = allCatatan
-      .filter((c) => c.kategori === "Pelanggaran")
-      .reduce((acc, c) => acc + (c.poin || 0), 0);
 
     const layananPerKategori = BK_KATEGORI_LIST.map((kat) => {
       const meta = getBkKategoriMeta(kat);
@@ -222,7 +217,7 @@ export async function getBkDashboardStats() {
         total,
         color: meta.color,
       };
-    }).filter((item) => item.total > 0 || ["Konseling Individu", "Bimbingan Klasikal", "Pelanggaran", "Prestasi"].includes(item.fullName));
+    }).filter((item) => item.total > 0 || ["Konseling Individu", "Bimbingan Klasikal", "Konsultasi", "Prestasi"].includes(item.fullName));
 
     // AKPD summary
     let akpdSummary = null;
@@ -272,9 +267,7 @@ export async function getBkDashboardStats() {
           totalLayanan,
           layananBulanIni,
           totalAgendaAktif,
-          totalPelanggaran,
           totalPrestasi,
-          totalPoinPelanggaran,
           layananPerKategori,
           upcomingAgendas: agendaPendingList.slice(0, 5),
           akpdSummary,
