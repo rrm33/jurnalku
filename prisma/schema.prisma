@@ -47,12 +47,30 @@ model Siswa {
   tmp_lahir        String?
   tgl_lahir        DateTime?
   akta_lahir       String?
+  agama            String?
+  kewarganegaraan  String?
   alamat           String?            @db.Text
+  rt_rw            String?
+  dusun            String?
+  desa_kelurahan   String?
+  kecamatan        String?
+  kabupaten        String?
+  provinsi         String?
+  kode_pos         String?
   hp               String?
+  telp_rumah       String?
   hp_ortu          String?
   nama_ortu        String?
+  nama_ayah        String?
+  nik_ayah         String?
+  nama_ibu         String?
+  nik_ibu          String?
   pekerjaan_ortu   String?
   ekskul           String?
+  diterima_kelas   String?
+  diterima_tanggal DateTime?
+  asal_sekolah_pindahan String?
+  alasan_pindah    String?            @db.Text
   catatan          String?            @db.Text
   status           String?            @default("Aktif")
   foto             String?

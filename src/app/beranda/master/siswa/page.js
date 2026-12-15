@@ -8,6 +8,18 @@ import Swal from "sweetalert2";
 import * as XLSX from "xlsx";
 import { calculateProfileCompletion, getProfileProgressColor } from "@/utils/profile";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import {
+  createEmptySiswaForm,
+  parseSiswaWorkbookRows,
+  SISWA_EXTRA_STRING_KEYS,
+  SISWA_EXTRA_DATE_KEYS,
+} from "@/utils/dapodik-import";
+
+const formatDateId = (val) => {
+  if (!val) return "-";
+  const dt = new Date(val);
+  return Number.isNaN(dt.getTime()) ? "-" : dt.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+};
 
 const extractCoordinates = (alamatStr) => {
   if (!alamatStr) return null;
@@ -61,14 +73,13 @@ function SiswaContent() {
   // Form State
   const fileInputRef = useRef(null);
   const [previewImage, setPreviewImage] = useState(null);
-  const [formData, setFormData] = useState({ 
-    id: null, nisn: "", nis: "", nama: "", gender: "L", kelas_id: "",
-    email: "", hp: "", hp_ortu: "", nik: "", kk: "", tmp_lahir: "", tgl_lahir: "", akta_lahir: "", alamat: "", existing_foto: ""
-  });
+  const [formData, setFormData] = useState(createEmptySiswaForm);
   
   // Import State
   const importFileInputRef = useRef(null);
   const [importKelasId, setImportKelasId] = useState("");
+  const [importUseExcelKelas, setImportUseExcelKelas] = useState(true);
+  const [importUpdateExisting, setImportUpdateExisting] = useState(false);
 
   // Detail Modal State
   const [selectedDetail, setSelectedDetail] = useState(null);
@@ -97,8 +108,22 @@ function SiswaContent() {
   };
 
   useEffect(() => {
-    fetchData();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    let active = true;
+    (async () => {
+      const [sess, resSiswa, resKelas] = await Promise.all([
+        getSessionClient(),
+        getSiswa(filterKelas || null),
+        getKelas()
+      ]);
+      if (!active) return;
+      setIsAdmin(Boolean(sess && (sess.role === "admin" || sess.id === 1)));
+      setIsBkOrAdmin(Boolean(sess && (sess.role === "bk" || sess.role === "admin" || sess.id === 1)));
+      setUserRole(sess?.role || "");
+      setDataList(resSiswa);
+      setKelasList(resKelas);
+      setLoading(false);
+    })();
+    return () => { active = false; };
   }, [filterKelas]);
 
   const handleImageChange = (e) => {
@@ -170,7 +195,7 @@ function SiswaContent() {
     const file = e.target.files[0];
     if (!file) return;
 
-    if (!importKelasId) {
+    if (!importUseExcelKelas && !importKelasId) {
       e.target.value = null;
       return Swal.fire("Peringatan", "Pilih Kelas Tujuan terlebih dahulu sebelum upload file!", "warning");
     }
@@ -182,63 +207,58 @@ function SiswaContent() {
         const wb = XLSX.read(bstr, { type: "binary" });
         const wsname = wb.SheetNames[0];
         const ws = wb.Sheets[wsname];
-        const data = XLSX.utils.sheet_to_json(ws, { header: 1 });
-        
-        const rows = data.slice(1).filter(r => r[0] && r[2]); 
-        
-        if (rows.length === 0) {
-          return Swal.fire("Gagal", "File Excel kosong atau format tidak sesuai (Butuh NISN dan NAMA)", "error");
+        const data = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+
+        const { records: formattedData, stats } = parseSiswaWorkbookRows(data);
+
+        if (formattedData.length === 0) {
+          return Swal.fire("Gagal", "File Excel kosong atau format tidak sesuai (Wajib memiliki kolom NISN dan Nama Lengkap)", "error");
         }
 
-        const formattedData = rows.map(r => ({
-          nisn: String(r[0]).trim(),
-          nis: r[1] ? String(r[1]).trim() : null,
-          nama: String(r[2]).trim(),
-          gender: r[3] ? (String(r[3]).toUpperCase() === 'P' ? 'P' : 'L') : 'L',
-          email: r[4] ? String(r[4]).trim() : null,
-          nik: r[5] ? String(r[5]).trim() : null,
-          kk: r[6] ? String(r[6]).trim() : null,
-          tmp_lahir: r[7] ? String(r[7]).trim() : null,
-          tgl_lahir: r[8] ? String(r[8]).trim() : null,
-          akta_lahir: r[9] ? String(r[9]).trim() : null,
-          alamat: r[10] ? String(r[10]).trim() : null,
-          hp: r[11] ? String(r[11]).trim() : null,
-          hp_ortu: r[12] ? String(r[12]).trim() : null,
-          nama_ortu: r[13] ? String(r[13]).trim() : null,
-          pekerjaan_ortu: r[14] ? String(r[14]).trim() : null,
-          ekskul: r[15] ? String(r[15]).trim() : null,
-          catatan: r[16] ? String(r[16]).trim() : null,
-          status: r[17] ? String(r[17]).trim() : 'Aktif',
-        }));
+        const hasExcelClasses = stats.classesFound.length > 0;
+        if (importUseExcelKelas && !hasExcelClasses && !importKelasId) {
+          return Swal.fire("Peringatan", "Kolom Diterima Kelas / Kelas tidak ditemukan di Excel. Silakan pilih Kelas Tujuan terlebih dahulu.", "warning");
+        }
+
+        const kelasSummary = importUseExcelKelas && hasExcelClasses
+          ? `Kelas terdeteksi (${stats.classesFound.length}): ${stats.classesFound.join(", ")}.`
+          : `Semua siswa akan dimasukkan ke kelas tujuan yang dipilih.`;
 
         const confirm = await Swal.fire({
-          title: "Konfirmasi Import",
-          text: `Ditemukan ${formattedData.length} data siswa. Apakah Anda yakin ingin mengimpornya? Data dengan NISN yang sudah ada akan diabaikan.`,
+          title: "Konfirmasi Import Excel",
+          html: `<div class="text-left text-sm space-y-2">
+            <p>Ditemukan <b>${formattedData.length}</b> data siswa valid${stats.skippedCount > 0 ? ` (${stats.skippedCount} baris dilewati karena NISN/Nama kosong)` : ""}.</p>
+            <p>${kelasSummary}</p>
+            <p class="text-xs text-slate-500">${importUpdateExisting ? "Mode: Tambah siswa baru & perbarui data jika NISN sudah terdaftar." : "Mode: Tambah siswa baru saja (NISN yang sudah terdaftar diabaikan)."}</p>
+          </div>`,
           icon: "question",
           showCancelButton: true,
           confirmButtonColor: "#10b981",
-          confirmButtonText: "Ya, Import",
+          confirmButtonText: "Ya, Import Sekarang",
           cancelButtonText: "Batal"
         });
 
         if (confirm.isConfirmed) {
           Swal.fire({ title: "Mengimpor Data...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-          const res = await importSiswaBulk(formattedData, importKelasId);
-          
+          const res = await importSiswaBulk(formattedData, importKelasId || null, {
+            autoMapKelas: importUseExcelKelas && hasExcelClasses,
+            updateExisting: importUpdateExisting,
+          });
+
           if (res.success) {
-            Swal.fire("Berhasil", `${res.count} data siswa berhasil diimpor!`, "success");
+            const parts = [`${res.count} siswa baru ditambahkan`];
+            if (res.updatedCount > 0) parts.push(`${res.updatedCount} siswa diperbarui`);
+            if (res.skippedCount > 0) parts.push(`${res.skippedCount} dilewati (duplikat/sudah ada)`);
+            if (res.createdClasses?.length > 0) parts.push(`Kelas baru dibuat: ${res.createdClasses.join(", ")}`);
+            Swal.fire("Impor Selesai", parts.join(". "), "success");
             setIsImportOpen(false);
             fetchData();
           } else {
             Swal.fire("Gagal", res.message, "error");
           }
-        } else {
-          // Reset input file jika dibatalkan
-          if (importFileInputRef.current) {
-            importFileInputRef.current.value = "";
-          }
+        } else if (importFileInputRef.current) {
+          importFileInputRef.current.value = "";
         }
-
       } catch (error) {
         console.error(error);
         Swal.fire("Error", "Gagal membaca file Excel. Pastikan formatnya benar.", "error");
@@ -250,13 +270,24 @@ function SiswaContent() {
 
   const downloadTemplate = () => {
     const ws = XLSX.utils.aoa_to_sheet([
-      ["NISN", "NIS", "NAMA", "L/P (Gender)", "EMAIL", "NIK", "KK", "TEMPAT LAHIR", "TANGGAL LAHIR (YYYY-MM-DD)", "NO AKTA", "ALAMAT LENGKAP", "NO HP SISWA", "NO HP ORTU", "NAMA ORTU", "PEKERJAAN ORTU", "EKSKUL", "CATATAN", "STATUS (Aktif/Lulus/Pindah)"],
-      ["1234567890", "1001", "Ahmad Dahlan", "L", "ahmad@sekolah.com", "3500000000", "3500000001", "Jakarta", "2010-05-20", "AK-12345", "Jl. Merdeka No 1", "0812345678", "0819999999", "Budi Dahlan", "PNS", "Pramuka", "Siswa Teladan", "Aktif"],
-      ["0987654321", "1002", "Siti Aminah", "P", "", "", "", "Surabaya", "2010-08-15", "", "Jl. Pahlawan", "", "", "", "", "", "", "Aktif"]
+      [
+        "No", "Nama Lengkap", "NIS", "NISN", "NIK", "No Registrasi Akte", "Jenis Kelamin",
+        "Tempat Lahir", "Tanggal Lahir", "Agama", "Kewarganegaraan", "Alamat Jalan",
+        "RT/RW", "Dusun", "Desa/Kelurahan", "Kecamatan", "Kabupaten/Kota", "Provinsi",
+        "Kode Pos", "No HP", "No Telepon Rumah", "Nama Ayah", "NIK Ayah", "Nama Ibu",
+        "NIK Ibu", "Diterima Kelas", "Diterima Tanggal", "Pindahan Dari Sekolah", "Alasan Pindah Sekolah"
+      ],
+      [
+        1, "Ahmad Dahlan", "1001", "1234567890", "3509000000000001", "3509-LT-01012010-0001", "Laki-laki",
+        "Jember", "20 Mei 2010", "Islam", "WNI", "Jl. Merdeka No. 1",
+        "001/002", "Krajan", "Tanggul Kulon", "Tanggul", "Jember", "Jawa Timur",
+        "68155", "081234567890", "", "Budi Dahlan", "3509000000000002", "Siti Rahma",
+        "3509000000000003", "X RPL", "20 Juli 2026", "", ""
+      ]
     ]);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Template Siswa");
-    XLSX.writeFile(wb, "Template_Import_Siswa.xlsx");
+    XLSX.utils.book_append_sheet(wb, ws, "Format Dapodik");
+    XLSX.writeFile(wb, "Template_Import_Siswa_Dapodik.xlsx");
   };
 
   const exportToPDF = () => {
@@ -301,14 +332,14 @@ function SiswaContent() {
           {isAdmin && (
             <>
               <button 
-                onClick={() => { setImportKelasId(""); setIsImportOpen(true); }}
+                onClick={() => { setImportKelasId(""); setImportUseExcelKelas(true); setImportUpdateExisting(false); setIsImportOpen(true); }}
                 className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition-colors"
               >
                 <Upload size={16} /> Impor Excel
               </button>
               <button 
                 onClick={() => { 
-                  setFormData({ id: null, nisn: "", nis: "", nama: "", gender: "L", kelas_id: "", email: "", hp: "", hp_ortu: "", nik: "", kk: "", tmp_lahir: "", tgl_lahir: "", akta_lahir: "", alamat: "", existing_foto: "", password: "" }); 
+                  setFormData(createEmptySiswaForm()); 
                   setPreviewImage(null);
                   setIsOpen(true); 
                 }}
@@ -451,25 +482,29 @@ function SiswaContent() {
                       <>
                         <button 
                           onClick={() => { 
-                            setFormData({ 
-                              id: item.id, 
-                              nisn: item.nisn, 
-                              nis: item.nis || "", 
-                              nama: item.nama, 
-                              gender: item.gender || "L", 
-                              kelas_id: item.kelas_id, 
-                              email: item.email || "", 
-                              hp: item.hp || "", 
-                              hp_ortu: item.hp_ortu || "", 
-                              nik: item.nik || "", 
-                              kk: item.kk || "", 
-                              tmp_lahir: item.tmp_lahir || "", 
-                              tgl_lahir: item.tgl_lahir ? new Date(item.tgl_lahir).toISOString().split('T')[0] : "", 
-                              akta_lahir: item.akta_lahir || "", 
+                            const nextForm = {
+                              ...createEmptySiswaForm(),
+                              id: item.id,
+                              nisn: item.nisn,
+                              nis: item.nis || "",
+                              nama: item.nama,
+                              gender: item.gender || "L",
+                              kelas_id: item.kelas_id,
+                              email: item.email || "",
+                              hp: item.hp || "",
+                              hp_ortu: item.hp_ortu || "",
+                              nik: item.nik || "",
+                              kk: item.kk || "",
+                              tmp_lahir: item.tmp_lahir || "",
+                              tgl_lahir: item.tgl_lahir ? new Date(item.tgl_lahir).toISOString().split('T')[0] : "",
+                              akta_lahir: item.akta_lahir || "",
                               alamat: item.alamat || "",
                               existing_foto: item.foto || "",
-                              password: item.password || ""
-                            }); 
+                              password: item.password || "",
+                            };
+                            for (const k of SISWA_EXTRA_STRING_KEYS) nextForm[k] = item[k] || "";
+                            for (const k of SISWA_EXTRA_DATE_KEYS) nextForm[k] = item[k] ? new Date(item[k]).toISOString().split('T')[0] : "";
+                            setFormData(nextForm); 
                             setPreviewImage(item.foto || null);
                             setIsOpen(true); 
                           }}
@@ -618,16 +653,43 @@ function SiswaContent() {
                 <div>
                   <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Tempat, Tanggal Lahir</div>
                   <div className="text-sm font-bold text-slate-700">
-                    {selectedDetail.tmp_lahir || "-"}, {selectedDetail.tgl_lahir ? new Date(selectedDetail.tgl_lahir).toLocaleDateString('id-ID') : "-"}
+                    {selectedDetail.tmp_lahir || "-"}, {formatDateId(selectedDetail.tgl_lahir)}
                   </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Agama</div>
+                    <div className="text-sm font-bold text-slate-700">{selectedDetail.agama || "-"}</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Kewarganegaraan</div>
+                    <div className="text-sm font-bold text-slate-700">{selectedDetail.kewarganegaraan || "-"}</div>
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">No. Telepon Rumah</div>
+                  <div className="text-sm font-bold text-slate-700">{selectedDetail.telp_rumah || "-"}</div>
                 </div>
                 <div>
                   <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Ekstrakurikuler</div>
                   <div className="text-sm font-bold text-slate-700">{selectedDetail.ekskul || "-"}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Alamat Lengkap</div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Alamat Jalan</div>
                   <div className="text-sm font-bold text-slate-700 leading-relaxed whitespace-pre-line">{selectedDetail.alamat || "-"}</div>
+                  {(selectedDetail.rt_rw || selectedDetail.dusun || selectedDetail.desa_kelurahan || selectedDetail.kecamatan || selectedDetail.kabupaten || selectedDetail.provinsi || selectedDetail.kode_pos) && (
+                    <div className="mt-1.5 text-xs text-slate-600 space-y-0.5">
+                      {(selectedDetail.rt_rw || selectedDetail.dusun) && (
+                        <div>RT/RW: <b>{selectedDetail.rt_rw || "-"}</b> • Dusun: <b>{selectedDetail.dusun || "-"}</b></div>
+                      )}
+                      {(selectedDetail.desa_kelurahan || selectedDetail.kecamatan) && (
+                        <div>Desa/Kel: <b>{selectedDetail.desa_kelurahan || "-"}</b> • Kec: <b>{selectedDetail.kecamatan || "-"}</b></div>
+                      )}
+                      {(selectedDetail.kabupaten || selectedDetail.provinsi || selectedDetail.kode_pos) && (
+                        <div>{[selectedDetail.kabupaten, selectedDetail.provinsi, selectedDetail.kode_pos].filter(Boolean).join(", ")}</div>
+                      )}
+                    </div>
+                  )}
                   {extractCoordinates(selectedDetail.alamat) && (
                     <a 
                       href={`https://www.google.com/maps?q=${extractCoordinates(selectedDetail.alamat).lat},${extractCoordinates(selectedDetail.alamat).lng}`}
@@ -642,8 +704,14 @@ function SiswaContent() {
               </div>
               <div className="space-y-4">
                 <div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Nama Orang Tua / Wali</div>
-                  <div className="text-sm font-bold text-slate-700">{selectedDetail.nama_ortu || "-"}</div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Nama Ayah / NIK Ayah</div>
+                  <div className="text-sm font-bold text-slate-700">{selectedDetail.nama_ayah || selectedDetail.nama_ortu || "-"}</div>
+                  <div className="text-xs text-slate-500">NIK: {selectedDetail.nik_ayah || "-"}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Nama Ibu / NIK Ibu</div>
+                  <div className="text-sm font-bold text-slate-700">{selectedDetail.nama_ibu || "-"}</div>
+                  <div className="text-xs text-slate-500">NIK: {selectedDetail.nik_ibu || "-"}</div>
                 </div>
                 <div>
                   <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Pekerjaan Orang Tua</div>
@@ -676,6 +744,18 @@ function SiswaContent() {
                 <div>
                   <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Nomor Akta Kelahiran</div>
                   <div className="text-sm font-bold text-slate-700">{selectedDetail.akta_lahir || "-"}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Riwayat Penerimaan / Pindahan</div>
+                  <div className="text-sm font-bold text-slate-700">
+                    Diterima: {selectedDetail.diterima_kelas || "-"} ({formatDateId(selectedDetail.diterima_tanggal)})
+                  </div>
+                  {(selectedDetail.asal_sekolah_pindahan || selectedDetail.alasan_pindah) && (
+                    <div className="text-xs text-slate-600 mt-1">
+                      Pindahan dari: <b>{selectedDetail.asal_sekolah_pindahan || "-"}</b>
+                      {selectedDetail.alasan_pindah ? ` (${selectedDetail.alasan_pindah})` : ""}
+                    </div>
+                  )}
                 </div>
                 <div>
                   <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Status Siswa & Akun Login</div>
@@ -801,9 +881,26 @@ function SiswaContent() {
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">No. Akta Kelahiran</label>
-                    <input type="text" value={formData.akta_lahir} onChange={e => setFormData({...formData, akta_lahir: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 font-medium" />
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">No. Akta Kelahiran</label>
+                      <input type="text" value={formData.akta_lahir} onChange={e => setFormData({...formData, akta_lahir: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 font-medium" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Agama</label>
+                      <input type="text" value={formData.agama} onChange={e => setFormData({...formData, agama: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 font-medium" />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Kewarganegaraan</label>
+                      <input type="text" value={formData.kewarganegaraan} onChange={e => setFormData({...formData, kewarganegaraan: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 font-medium" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">No. Telepon Rumah</label>
+                      <input type="text" value={formData.telp_rumah} onChange={e => setFormData({...formData, telp_rumah: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 font-medium" />
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
@@ -818,8 +915,77 @@ function SiswaContent() {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Alamat Lengkap</label>
+                    <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Alamat Jalan</label>
                     <textarea rows="2" value={formData.alamat} onChange={e => setFormData({...formData, alamat: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 font-medium resize-none"></textarea>
+                  </div>
+
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">RT / RW</label>
+                      <input type="text" value={formData.rt_rw} onChange={e => setFormData({...formData, rt_rw: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Dusun</label>
+                      <input type="text" value={formData.dusun} onChange={e => setFormData({...formData, dusun: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Desa / Kelurahan</label>
+                      <input type="text" value={formData.desa_kelurahan} onChange={e => setFormData({...formData, desa_kelurahan: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Kecamatan</label>
+                      <input type="text" value={formData.kecamatan} onChange={e => setFormData({...formData, kecamatan: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Kabupaten / Kota</label>
+                      <input type="text" value={formData.kabupaten} onChange={e => setFormData({...formData, kabupaten: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Provinsi</label>
+                      <input type="text" value={formData.provinsi} onChange={e => setFormData({...formData, provinsi: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Kode Pos</label>
+                      <input type="text" value={formData.kode_pos} onChange={e => setFormData({...formData, kode_pos: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 text-sm" />
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-100 grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Nama Ayah</label>
+                      <input type="text" value={formData.nama_ayah} onChange={e => setFormData({...formData, nama_ayah: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">NIK Ayah</label>
+                      <input type="text" value={formData.nik_ayah} onChange={e => setFormData({...formData, nik_ayah: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Nama Ibu</label>
+                      <input type="text" value={formData.nama_ibu} onChange={e => setFormData({...formData, nama_ibu: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">NIK Ibu</label>
+                      <input type="text" value={formData.nik_ibu} onChange={e => setFormData({...formData, nik_ibu: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 text-sm" />
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-100 grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Diterima Kelas</label>
+                      <input type="text" value={formData.diterima_kelas} onChange={e => setFormData({...formData, diterima_kelas: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Diterima Tanggal</label>
+                      <input type="date" value={formData.diterima_tanggal} onChange={e => setFormData({...formData, diterima_tanggal: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 text-sm bg-white" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Pindahan Dari Sekolah</label>
+                      <input type="text" value={formData.asal_sekolah_pindahan} onChange={e => setFormData({...formData, asal_sekolah_pindahan: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Alasan Pindah Sekolah</label>
+                      <input type="text" value={formData.alasan_pindah} onChange={e => setFormData({...formData, alasan_pindah: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-xl outline-none focus:border-rose-400 text-sm" />
+                    </div>
                   </div>
                 </div>
 
@@ -839,29 +1005,58 @@ function SiswaContent() {
           <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-2xl p-6 animate-in zoom-in-95">
             <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2"><Upload size={20} className="text-emerald-600" /> Impor Excel Massal</h3>
             
-            <div className="mb-5 bg-rose-50 border border-rose-200 p-4 rounded-xl text-sm text-rose-800">
-              <p className="font-bold mb-1">Langkah-langkah:</p>
-              <ol className="list-decimal pl-4 space-y-1">
-                <li>Download template excel di bawah.</li>
-                <li>Isi data siswa tanpa mengubah judul kolom.</li>
-                <li>Pilih Kelas Tujuan untuk semua siswa ini.</li>
-                <li>Upload file Excel yang sudah diisi.</li>
+            <div className="mb-4 bg-rose-50 border border-rose-200 p-4 rounded-xl text-sm text-rose-800">
+              <p className="font-bold mb-1">Langkah-langkah (Mendukung Format Dapodik):</p>
+              <ol className="list-decimal pl-4 space-y-1 text-xs">
+                <li>Gunakan file Excel Format Dapodik langsung atau download template di bawah.</li>
+                <li>Aktifkan opsi <b>Otomatis dari kolom Diterima Kelas</b> untuk impor banyak kelas sekaligus (kelas baru dibuat otomatis).</li>
+                <li>Pilih file Excel lalu konfirmasi jumlah siswa sebelum diproses.</li>
               </ol>
               <button onClick={downloadTemplate} className="mt-3 flex items-center gap-2 px-3 py-1.5 bg-white border border-rose-200 text-rose-700 font-bold rounded-lg shadow-sm hover:bg-rose-100 transition-colors text-xs">
-                <Download size={14} /> Download Template Excel
+                <Download size={14} /> Download Template Excel (Dapodik)
               </button>
             </div>
 
-            <div className="mb-6">
-              <label className="block text-sm font-bold text-slate-700 mb-2">Pilih Kelas Tujuan: *</label>
-              <select 
-                value={importKelasId} 
-                onChange={e => setImportKelasId(e.target.value)} 
-                className="w-full px-4 py-2.5 border border-slate-200 rounded-xl outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 transition-all font-bold bg-white"
-              >
-                <option value="">-- Pilih Kelas --</option>
-                {kelasList.map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}
-              </select>
+            <div className="space-y-3 mb-5">
+              <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={importUseExcelKelas}
+                  onChange={e => setImportUseExcelKelas(e.target.checked)}
+                  className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                />
+                <span className="text-xs font-medium text-slate-700">
+                  <b className="block text-slate-800">Petakan kelas otomatis dari Excel (kolom Diterima Kelas)</b>
+                  Cocok untuk impor multi-kelas sekaligus (misal X MP, X RPL, X AK, dll).
+                </span>
+              </label>
+
+              <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={importUpdateExisting}
+                  onChange={e => setImportUpdateExisting(e.target.checked)}
+                  className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                />
+                <span className="text-xs font-medium text-slate-700">
+                  <b className="block text-slate-800">Perbarui data jika NISN sudah terdaftar</b>
+                  Kosongkan centang ini jika hanya ingin menambahkan siswa yang belum ada.
+                </span>
+              </label>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  {importUseExcelKelas ? "Kelas Tujuan Cadangan (jika kolom Diterima Kelas kosong):" : "Pilih Kelas Tujuan: *"}
+                </label>
+                <select 
+                  value={importKelasId} 
+                  onChange={e => setImportKelasId(e.target.value)} 
+                  className="w-full px-4 py-2.5 border border-slate-200 rounded-xl outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 transition-all font-bold bg-white text-sm"
+                >
+                  <option value="">{importUseExcelKelas ? "-- Otomatis Sesuai Excel --" : "-- Pilih Kelas --"}</option>
+                  {kelasList.map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}
+                </select>
+              </div>
             </div>
             
             <div className="flex gap-3 justify-end pt-4 border-t border-slate-100">

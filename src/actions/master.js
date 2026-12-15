@@ -3,6 +3,13 @@
 import { prisma } from "@/lib/prisma";
 import { revalidatePath, unstable_noStore as noStore } from "next/cache";
 import { getSessionFromCookies, isAdminSession } from "@/lib/session";
+import {
+  SISWA_EXTRA_STRING_KEYS,
+  SISWA_EXTRA_DATE_KEYS,
+  cleanPlaceholderValue,
+  parseFlexibleDateToIso,
+  parseGender,
+} from "@/utils/dapodik-import";
 
 async function requireAdmin(actionDesc) {
   const session = await getSessionFromCookies();
@@ -260,22 +267,38 @@ export async function saveSiswa(formDataPayload) {
     }
 
     const payload = {
-      nisn,
-      nis: nis || null,
-      nama,
+      nisn: cleanPlaceholderValue(nisn, { treatZeroAsEmpty: true }) || String(nisn || "").trim(),
+      nis: cleanPlaceholderValue(nis, { treatZeroAsEmpty: true }),
+      nama: String(nama || "").trim(),
       gender: gender || null,
       kelas_id,
-      email: email || null,
-      hp: hp || null,
-      hp_ortu: hp_ortu || null,
-      nik: nik || null,
-      kk: kk || null,
-      tmp_lahir: tmp_lahir || null,
-      tgl_lahir: tgl_lahir ? new Date(tgl_lahir) : null,
-      akta_lahir: akta_lahir || null,
-      alamat: alamat || null,
+      email: cleanPlaceholderValue(email),
+      hp: cleanPlaceholderValue(hp, { treatZeroAsEmpty: true }),
+      hp_ortu: cleanPlaceholderValue(hp_ortu, { treatZeroAsEmpty: true }),
+      nik: cleanPlaceholderValue(nik, { treatZeroAsEmpty: true }),
+      kk: cleanPlaceholderValue(kk, { treatZeroAsEmpty: true }),
+      tmp_lahir: cleanPlaceholderValue(tmp_lahir),
+      tgl_lahir: tgl_lahir ? new Date(`${tgl_lahir}T00:00:00Z`) : null,
+      akta_lahir: cleanPlaceholderValue(akta_lahir, { treatZeroAsEmpty: true }),
+      alamat: cleanPlaceholderValue(alamat),
       foto: fotoPath
     };
+
+    for (const key of SISWA_EXTRA_STRING_KEYS) {
+      if (formDataPayload.has(key)) {
+        const treatZero = key === "kode_pos" || key === "telp_rumah" || key === "nik_ayah" || key === "nik_ibu";
+        payload[key] = cleanPlaceholderValue(formDataPayload.get(key), { treatZeroAsEmpty: treatZero });
+      }
+    }
+    for (const key of SISWA_EXTRA_DATE_KEYS) {
+      if (formDataPayload.has(key)) {
+        const iso = parseFlexibleDateToIso(formDataPayload.get(key));
+        payload[key] = iso ? new Date(`${iso}T00:00:00Z`) : null;
+      }
+    }
+    if (!formDataPayload.has("nama_ortu") && (payload.nama_ayah || payload.nama_ibu)) {
+      payload.nama_ortu = payload.nama_ayah || payload.nama_ibu;
+    }
 
     if (password && password.trim() !== "") {
       payload.password = password;
@@ -315,50 +338,166 @@ export async function deleteSiswa(id) {
   }
 }
 
-export async function importSiswaBulk(siswaArray, kelasId) {
+function parseDateValue(val) {
+  const iso = parseFlexibleDateToIso(val);
+  return iso ? new Date(`${iso}T00:00:00Z`) : null;
+}
+
+export async function importSiswaBulk(siswaArray, kelasId = null, options = {}) {
   try {
     const denied = await requireAdmin("mengimpor data siswa");
     if (denied) return denied;
-    // siswaArray adalah array of { nisn, nama, gender, dsb }
-    const dataToInsert = siswaArray.map(s => ({
-      nisn: String(s.nisn),
-      nama: s.nama,
-      gender: s.gender || null,
-      kelas_id: parseInt(kelasId),
-      nis: s.nis ? String(s.nis) : null,
-      email: s.email ? String(s.email) : null,
-      nik: s.nik ? String(s.nik) : null,
-      kk: s.kk ? String(s.kk) : null,
-      tmp_lahir: s.tmp_lahir ? String(s.tmp_lahir) : null,
-      tgl_lahir: (() => {
-        if (!s.tgl_lahir) return null;
-        if (!isNaN(s.tgl_lahir) && Number(s.tgl_lahir) > 10000) {
-          // Parse Excel Serial Date
-          return new Date(Math.round((Number(s.tgl_lahir) - 25569) * 86400 * 1000));
-        }
-        const d = new Date(s.tgl_lahir);
-        return isNaN(d.getTime()) ? null : d;
-      })(),
-      akta_lahir: s.akta_lahir ? String(s.akta_lahir) : null,
-      alamat: s.alamat ? String(s.alamat) : null,
-      hp: s.hp ? String(s.hp) : null,
-      hp_ortu: s.hp_ortu ? String(s.hp_ortu) : null,
-      nama_ortu: s.nama_ortu ? String(s.nama_ortu) : null,
-      pekerjaan_ortu: s.pekerjaan_ortu ? String(s.pekerjaan_ortu) : null,
-      ekskul: s.ekskul ? String(s.ekskul) : null,
-      catatan: s.catatan ? String(s.catatan) : null,
-      status: s.status ? String(s.status) : 'Aktif',
-    }));
 
-    // Gunakan transaksi untuk insert satu persatu supaya ignore yg duplikat, atau createMany skipDuplicates (jika didukung MySQL driver)
-    const result = await prisma.siswa.createMany({
-      data: dataToInsert,
-      skipDuplicates: true, 
+    if (!Array.isArray(siswaArray) || siswaArray.length === 0) {
+      return { success: false, message: "Data impor kosong atau tidak valid." };
+    }
+
+    const autoMapKelas = Boolean(options?.autoMapKelas);
+    const updateExisting = Boolean(options?.updateExisting);
+    const fallbackKelasId = kelasId ? parseInt(kelasId) : null;
+
+    const existingKelas = await prisma.kelas.findMany({ select: { id: true, nama: true } });
+    const kelasMap = new Map(existingKelas.map((k) => [k.nama.trim().replace(/\s+/g, " ").toUpperCase(), k.id]));
+    const createdClasses = [];
+
+    const normalizedRows = [];
+    let skippedNoKelas = 0;
+
+    for (const s of siswaArray) {
+      const nisn = cleanPlaceholderValue(s.nisn, { treatZeroAsEmpty: true });
+      const nama = cleanPlaceholderValue(s.nama);
+      if (!nisn || !nama) continue;
+
+      let resolvedKelasId = fallbackKelasId;
+      const kelasFromRow = cleanPlaceholderValue(s.diterima_kelas)?.replace(/\s+/g, " ") || null;
+
+      if (autoMapKelas && kelasFromRow) {
+        const key = kelasFromRow.toUpperCase();
+        if (kelasMap.has(key)) {
+          resolvedKelasId = kelasMap.get(key);
+        } else {
+          const created = await prisma.kelas.create({ data: { nama: kelasFromRow } });
+          kelasMap.set(key, created.id);
+          createdClasses.push(created.nama);
+          resolvedKelasId = created.id;
+        }
+      }
+
+      if (!resolvedKelasId || Number.isNaN(resolvedKelasId)) {
+        skippedNoKelas++;
+        continue;
+      }
+
+      const namaAyah = cleanPlaceholderValue(s.nama_ayah);
+      const namaIbu = cleanPlaceholderValue(s.nama_ibu);
+      const namaOrtu = cleanPlaceholderValue(s.nama_ortu) || namaAyah || namaIbu || null;
+
+      normalizedRows.push({
+        nisn,
+        nama,
+        gender: parseGender(s.gender),
+        kelas_id: resolvedKelasId,
+        nis: cleanPlaceholderValue(s.nis, { treatZeroAsEmpty: true }),
+        email: cleanPlaceholderValue(s.email),
+        nik: cleanPlaceholderValue(s.nik, { treatZeroAsEmpty: true }),
+        kk: cleanPlaceholderValue(s.kk, { treatZeroAsEmpty: true }),
+        tmp_lahir: cleanPlaceholderValue(s.tmp_lahir),
+        tgl_lahir: parseDateValue(s.tgl_lahir),
+        akta_lahir: cleanPlaceholderValue(s.akta_lahir, { treatZeroAsEmpty: true }),
+        agama: cleanPlaceholderValue(s.agama),
+        kewarganegaraan: cleanPlaceholderValue(s.kewarganegaraan),
+        alamat: cleanPlaceholderValue(s.alamat),
+        rt_rw: cleanPlaceholderValue(s.rt_rw),
+        dusun: cleanPlaceholderValue(s.dusun),
+        desa_kelurahan: cleanPlaceholderValue(s.desa_kelurahan),
+        kecamatan: cleanPlaceholderValue(s.kecamatan),
+        kabupaten: cleanPlaceholderValue(s.kabupaten),
+        provinsi: cleanPlaceholderValue(s.provinsi),
+        kode_pos: cleanPlaceholderValue(s.kode_pos, { treatZeroAsEmpty: true }),
+        hp: cleanPlaceholderValue(s.hp, { treatZeroAsEmpty: true }),
+        telp_rumah: cleanPlaceholderValue(s.telp_rumah, { treatZeroAsEmpty: true }),
+        hp_ortu: cleanPlaceholderValue(s.hp_ortu, { treatZeroAsEmpty: true }),
+        nama_ortu: namaOrtu,
+        nama_ayah: namaAyah,
+        nik_ayah: cleanPlaceholderValue(s.nik_ayah, { treatZeroAsEmpty: true }),
+        nama_ibu: namaIbu,
+        nik_ibu: cleanPlaceholderValue(s.nik_ibu, { treatZeroAsEmpty: true }),
+        pekerjaan_ortu: cleanPlaceholderValue(s.pekerjaan_ortu),
+        ekskul: cleanPlaceholderValue(s.ekskul),
+        diterima_kelas: kelasFromRow,
+        diterima_tanggal: parseDateValue(s.diterima_tanggal),
+        asal_sekolah_pindahan: cleanPlaceholderValue(s.asal_sekolah_pindahan),
+        alasan_pindah: cleanPlaceholderValue(s.alasan_pindah),
+        catatan: cleanPlaceholderValue(s.catatan),
+        status: cleanPlaceholderValue(s.status) || "Aktif",
+      });
+    }
+
+    if (normalizedRows.length === 0) {
+      return {
+        success: false,
+        message: skippedNoKelas > 0
+          ? "Gagal impor: Kolom Diterima Kelas tidak ditemukan dan kelas tujuan belum dipilih."
+          : "Tidak ada baris data siswa valid (wajib memiliki NISN dan Nama Lengkap).",
+      };
+    }
+
+    const existingStudents = await prisma.siswa.findMany({
+      where: { nisn: { in: normalizedRows.map((r) => r.nisn) } },
+      select: { id: true, nisn: true, nis: true, email: true, hp_ortu: true, nama_ortu: true },
     });
+    const existingMap = new Map(existingStudents.map((e) => [e.nisn, e]));
+
+    const toInsert = normalizedRows.filter((r) => !existingMap.has(r.nisn));
+    let insertedCount = 0;
+    if (toInsert.length > 0) {
+      const result = await prisma.siswa.createMany({
+        data: toInsert,
+        skipDuplicates: true,
+      });
+      insertedCount = result.count;
+    }
+
+    let updatedCount = 0;
+    if (updateExisting) {
+      const toUpdate = normalizedRows.filter((r) => existingMap.has(r.nisn));
+      const CHUNK_SIZE = 20;
+      for (let i = 0; i < toUpdate.length; i += CHUNK_SIZE) {
+        const chunk = toUpdate.slice(i, i + CHUNK_SIZE);
+        const results = await Promise.all(
+          chunk.map(async (row) => {
+            const existing = existingMap.get(row.nisn);
+            const updateData = { ...row };
+            delete updateData.nisn;
+            // Jaga data kontak/identitas lama bila Excel kosong
+            if (!updateData.nis && existing.nis) updateData.nis = existing.nis;
+            if (!updateData.email && existing.email) updateData.email = existing.email;
+            if (!updateData.hp_ortu && existing.hp_ortu) updateData.hp_ortu = existing.hp_ortu;
+            if (!updateData.nama_ortu && existing.nama_ortu) updateData.nama_ortu = existing.nama_ortu;
+            try {
+              await prisma.siswa.update({ where: { id: existing.id }, data: updateData });
+              return 1;
+            } catch {
+              return 0;
+            }
+          })
+        );
+        updatedCount += results.reduce((sum, v) => sum + v, 0);
+      }
+    }
 
     revalidatePath("/beranda/master/siswa");
+    revalidatePath("/beranda/master/kelas");
     revalidatePath("/beranda/maps");
-    return { success: true, count: result.count };
+
+    const skippedCount = normalizedRows.length - insertedCount - updatedCount + skippedNoKelas;
+    return {
+      success: true,
+      count: insertedCount,
+      updatedCount,
+      skippedCount,
+      createdClasses,
+    };
   } catch (error) {
     return { success: false, message: error.message };
   }
