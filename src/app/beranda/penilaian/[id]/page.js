@@ -3,8 +3,9 @@
 import { useState, useEffect } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { getTugasDenganPenilaian, simpanNilaiMasal, toggleActiveTugas } from "@/actions/penilaian";
-import { ArrowLeft, CheckCircle2, Clock, Download, FileText, CheckSquare, FileWarning, Search, Save, AlertCircle, X, ExternalLink } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, Download, FileText, CheckSquare, FileWarning, Search, Save, AlertCircle, X, ExternalLink, Code2, Copy, Check, Play } from "lucide-react";
 import FileViewerModal from "@/components/FileViewerModal";
+import CodePreviewModal from "@/components/CodePreviewModal";
 import Linkify from "@/components/Linkify";
 import Countdown from "@/components/Countdown";
 import Link from "next/link";
@@ -29,6 +30,8 @@ export default function PenilaianPage() {
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [fileToView, setFileToView] = useState(null);
+  const [codeModalData, setCodeModalData] = useState(null);
+  const [copiedId, setCopiedId] = useState(null);
   
   // State untuk melacak form input nilai (key = siswa_id, value = nilai string)
   const [nilaiState, setNilaiState] = useState({});
@@ -78,10 +81,44 @@ export default function PenilaianPage() {
     setLoading(false);
   };
 
-  useEffect(() => {
-    if (params.id) {
-      fetchData();
+  const handleCopyCode = async (siswaId, kode) => {
+    if (!kode) return;
+    try {
+      await navigator.clipboard.writeText(kode);
+      setCopiedId(siswaId);
+      setTimeout(() => setCopiedId((prev) => (prev === siswaId ? null : prev)), 1800);
+    } catch {
+      // ignore clipboard errors
     }
+  };
+
+  useEffect(() => {
+    if (!params.id) return;
+    let active = true;
+    (async () => {
+      const res = await getTugasDenganPenilaian(params.id);
+      if (!active) return;
+
+      if (res.success && res.data.tugas) {
+        setData(res.data);
+        const initialNilai = {};
+        const initialJawaban = {};
+        const initialCatatan = {};
+        res.data.siswaList.forEach(siswa => {
+          const pengumpulan = siswa.pengumpulanTugas && siswa.pengumpulanTugas.length > 0 ? siswa.pengumpulanTugas[0] : null;
+          initialNilai[siswa.id] = (pengumpulan && pengumpulan.nilai !== null) ? pengumpulan.nilai.toString() : "";
+          initialJawaban[siswa.id] = (pengumpulan && pengumpulan.input_jawaban !== null) ? (pengumpulan.input_jawaban || "") : "";
+          initialCatatan[siswa.id] = (pengumpulan && pengumpulan.catatan_guru !== null) ? (pengumpulan.catatan_guru || "") : "";
+        });
+        setNilaiState(initialNilai);
+        setJawabanState(initialJawaban);
+        setCatatanState(initialCatatan);
+      } else {
+        setData(res.success ? res.data : null);
+      }
+      setLoading(false);
+    })();
+    return () => { active = false; };
   }, [params.id]);
 
   const handleNilaiChange = (siswaId, value) => {
@@ -245,6 +282,11 @@ export default function PenilaianPage() {
           <div className="flex flex-wrap items-center gap-2 mb-3">
              <span className="px-3 py-1 bg-rose-50 text-rose-700 text-xs font-bold rounded-lg border border-rose-100">{rpp.mapel?.nama}</span>
              <span className="px-3 py-1 bg-pink-50 text-pink-700 text-xs font-bold rounded-lg border border-pink-100">{rpp.kelas?.nama}</span>
+             {tugas.gunakan_code_editor && (
+               <span className="px-3 py-1 bg-slate-900 text-emerald-400 text-xs font-bold rounded-lg border border-slate-700 inline-flex items-center gap-1.5">
+                 <Code2 size={14} /> Tugas Code Editor
+               </span>
+             )}
              {rpp.is_active === false ? (
                <button
                  type="button"
@@ -429,6 +471,47 @@ export default function PenilaianPage() {
                     
                     <td className="p-4">
                       <div className="space-y-3">
+                        {/* Jawaban Code Editor (tampil jika tugas mengaktifkan code editor atau siswa mengirim kode) */}
+                        {(tugas.gunakan_code_editor || submission?.kode_jawaban) && (
+                          <div className="rounded-xl overflow-hidden border border-slate-700 bg-slate-900 shadow-sm">
+                            <div className="px-3 py-1.5 bg-slate-800 border-b border-slate-700 flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-bold text-emerald-400 inline-flex items-center gap-1.5">
+                                <Code2 size={13} /> Jawaban Code Editor
+                              </span>
+                              {submission?.kode_jawaban && (
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCopyCode(siswa.id, submission.kode_jawaban)}
+                                    className="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-[10px] font-bold inline-flex items-center gap-1 transition-colors"
+                                    title="Salin kode siswa"
+                                  >
+                                    {copiedId === siswa.id ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
+                                    {copiedId === siswa.id ? "Tersalin" : "Salin"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setCodeModalData({ nama: siswa.nama, nisn: siswa.nisn, kode: submission.kode_jawaban })}
+                                    className="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold inline-flex items-center gap-1 transition-colors"
+                                    title="Perbesar & jalankan di DartPad"
+                                  >
+                                    <Play size={11} /> Jalankan / Perbesar
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                            {submission?.kode_jawaban ? (
+                              <pre className="p-3 text-[11px] font-mono text-emerald-300 leading-relaxed max-h-48 overflow-auto whitespace-pre">
+                                {submission.kode_jawaban}
+                              </pre>
+                            ) : (
+                              <div className="p-3 text-xs italic text-slate-400">
+                                Tidak ada jawaban kode.
+                              </div>
+                            )}
+                          </div>
+                        )}
+
                         {/* Teks Jawaban Siswa (Read-only) */}
                         <div className="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-200 min-h-[40px] max-h-32 overflow-y-auto whitespace-pre-wrap">
                            {jawabanState[siswa.id] ? jawabanState[siswa.id] : <span className="italic text-slate-400">Tidak ada teks jawaban.</span>}
@@ -506,6 +589,9 @@ export default function PenilaianPage() {
       
       {/* Modal File Viewer */}
       <FileViewerModal url={fileToView} onClose={() => setFileToView(null)} />
+
+      {/* Modal Preview & Jalankan Code Editor */}
+      {codeModalData && <CodePreviewModal data={codeModalData} onClose={() => setCodeModalData(null)} />}
     </div>
   );
 }
