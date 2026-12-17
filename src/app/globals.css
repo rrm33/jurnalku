@@ -19,13 +19,14 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-/* Fix iOS Safari disabled input colors */
-input:disabled, 
-textarea:disabled, 
-select:disabled {
-  opacity: 1;
-  -webkit-text-fill-color: currentcolor;
-  color: inherit;
+/* Fix iOS Safari disabled input colors without overriding Tailwind utility text colors */
+@layer base {
+  input:disabled,
+  textarea:disabled,
+  select:disabled {
+    opacity: 1;
+    -webkit-text-fill-color: currentcolor;
+  }
 }
 
 /* Enable clear button for search inputs */

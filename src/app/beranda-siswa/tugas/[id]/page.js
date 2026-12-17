@@ -29,8 +29,12 @@ export default function TugasDetailPage() {
   const iframeRef = useRef(null);
   const formRef = useRef(null);
 
-  const fetchData = async () => {
-    setLoading(true);
+  const fetchData = async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setDartpadReady(false);
+      setInitialSyncDone(false);
+    }
     const data = await getKbmDetailSiswa(params.id);
     setKbm(data);
     if (data && data.tugas && data.tugas.length > 0) {
@@ -42,11 +46,30 @@ export default function TugasDetailPage() {
         setKodeText(submission.kode_jawaban || "");
       }
     }
-    setLoading(false);
+    if (!silent) setLoading(false);
   };
 
   useEffect(() => {
-    fetchData();
+    let active = true;
+    (async () => {
+      setLoading(true);
+      setDartpadReady(false);
+      setInitialSyncDone(false);
+      const data = await getKbmDetailSiswa(params.id);
+      if (!active) return;
+      setKbm(data);
+      if (data && data.tugas && data.tugas.length > 0) {
+        const submission = data.tugas[0].pengumpulan && data.tugas[0].pengumpulan.length > 0 
+          ? data.tugas[0].pengumpulan[0] 
+          : null;
+        if (submission) {
+          setJawabanText(submission.input_jawaban || "");
+          setKodeText(submission.kode_jawaban || "");
+        }
+      }
+      setLoading(false);
+    })();
+    return () => { active = false; };
   }, [params.id]);
 
 
@@ -98,7 +121,7 @@ export default function TugasDetailPage() {
     if (res.success) {
       Swal.fire("Berhasil", "Jawaban tugas Anda telah dikumpulkan!", "success");
       setIsEditing(false);
-      fetchData(); // Refresh data
+      await fetchData(true); // Refresh data tanpa mengosongkan editor & output DartPad
     } else {
       Swal.fire("Gagal", res.message || "Terjadi kesalahan saat mengirim jawaban.", "error");
     }
@@ -228,7 +251,10 @@ export default function TugasDetailPage() {
                   <div className="flex flex-col lg:flex-row gap-6 mt-6 pt-6 border-t border-slate-100">
                      <div className="flex-1 bg-slate-900 rounded-xl overflow-hidden flex flex-col border border-slate-800 shadow-lg relative min-h-[400px]">
                         <div className="bg-slate-800 px-4 py-3 flex justify-between items-center border-b border-slate-700">
-                           <span className="text-xs font-bold text-slate-300 flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div> Code Editor (Hanya Ketik Manual)</span>
+                           <span className="text-xs font-bold text-slate-300 flex items-center gap-2">
+                             <div className={`w-2 h-2 rounded-full ${editorDisabled ? 'bg-slate-400' : 'bg-emerald-400 animate-pulse'}`}></div>
+                             {editorDisabled ? "Kode Jawaban Tersimpan (Mode Baca)" : "Code Editor (Hanya Ketik Manual)"}
+                           </span>
                            <button type="button" onClick={handleRunCode} className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-[10px] font-bold rounded-lg flex items-center gap-1.5 transition-colors">
                              <Play size={12} /> Jalankan
                            </button>
@@ -236,16 +262,18 @@ export default function TugasDetailPage() {
                         <div className="relative flex-1 flex flex-col">
                           <textarea
                             value={kodeText}
-                            onChange={(e) => setKodeText(e.target.value)}
+                            onChange={(e) => {
+                              if (!editorDisabled) setKodeText(e.target.value);
+                            }}
                             onPaste={(e) => {
                                e.preventDefault();
                                Swal.fire("Oops!", "Paste dimatikan. Kamu harus mengetik kode secara manual untuk belajar!", "info");
                             }}
-                            disabled={editorDisabled}
+                            readOnly={editorDisabled}
                             spellCheck="false"
                             placeholder="// Ketik kode Dart/Flutter kamu di sini..."
-                            className="flex-1 w-full p-4 bg-[#1e1e1e] text-emerald-400 font-mono text-sm leading-relaxed outline-none resize-none disabled:opacity-70"
-                            style={{ tabSize: 2 }}
+                            className={`flex-1 w-full p-4 bg-[#1e1e1e] text-emerald-400 font-mono text-sm leading-relaxed outline-none resize-none ${editorDisabled ? "cursor-default" : ""}`}
+                            style={{ tabSize: 2, WebkitTextFillColor: "#34d399" }}
                           />
                         </div>
                      </div>
@@ -351,7 +379,11 @@ export default function TugasDetailPage() {
                               <div className="flex gap-3">
                                 <button
                                   type="button"
-                                  onClick={() => setIsEditing(false)}
+                                  onClick={() => {
+                                    setJawabanText(submission?.input_jawaban || "");
+                                    setKodeText(submission?.kode_jawaban || "");
+                                    setIsEditing(false);
+                                  }}
                                   className="w-1/3 py-3.5 rounded-xl font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-all shadow-sm flex justify-center items-center text-sm"
                                 >
                                   Batal
