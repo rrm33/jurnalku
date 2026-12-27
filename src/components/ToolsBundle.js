@@ -30,7 +30,7 @@ export default function ToolsBundle() {
           onClick={() => setActiveTab("pdftools")}
           className={`flex items-center gap-2 py-2 px-5 rounded-xl font-bold text-sm transition-all shadow-sm ${activeTab === "pdftools" ? "bg-indigo-600 text-white scale-105" : "bg-white text-slate-600 border border-slate-200 hover:border-indigo-200 hover:text-indigo-600"}`}
         >
-          <Layers size={16} /> Gabung/Pisah PDF
+          <Layers size={16} /> Gabung / Pisah / Rotate PDF
         </button>
         <button 
           onClick={() => setActiveTab("qrcode")}
