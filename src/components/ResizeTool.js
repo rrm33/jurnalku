@@ -4,10 +4,12 @@ import { useState, useRef, useEffect } from "react";
 import ReactCrop from "react-image-crop";
 import "react-image-crop/dist/ReactCrop.css";
 import { PDFDocument, degrees } from "pdf-lib";
-import { ArrowLeft, Image as ImageIcon, FileText, Download, Upload, Crop, Maximize2, ZoomIn, ZoomOut, Eye, X, Minimize2 } from "lucide-react";
+import { ArrowLeft, Image as ImageIcon, FileText, Download, Upload, Crop, Maximize2, ZoomIn, ZoomOut, Minimize2 } from "lucide-react";
 import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
 import { useRouter } from "next/navigation";
 import Swal from "sweetalert2";
+import InlinePdfPreview from "@/components/InlinePdfPreview";
+import { formatBytes, isPdfFile, isSupportedImageFile, isHeicExtensionOrMime, normalizeImageFile } from "@/utils/browser-media";
 
 export default function ResizeTool({ hideBack = false }) {
   const router = useRouter();
@@ -21,6 +23,9 @@ export default function ResizeTool({ hideBack = false }) {
   const [crop, setCrop] = useState();
   const [completedCrop, setCompletedCrop] = useState(null);
   const [imageScale, setImageScale] = useState(100); // percentage
+  const [originalImageSize, setOriginalImageSize] = useState(0);
+  const [imageFileName, setImageFileName] = useState("");
+  const [compressedPreviewUrl, setCompressedPreviewUrl] = useState(null);
 
   // Final dimension states for display
   const [finalWidth, setFinalWidth] = useState(0);
@@ -28,14 +33,6 @@ export default function ResizeTool({ hideBack = false }) {
   const [finalFileSize, setFinalFileSize] = useState(0);
   const [imageQuality, setImageQuality] = useState(80);
   const [imageFormat, setImageFormat] = useState("image/jpeg");
-
-  const formatBytes = (bytes) => {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-  };
 
   // PDF State
   const [pdfFile, setPdfFile] = useState(null);
@@ -49,7 +46,7 @@ export default function ResizeTool({ hideBack = false }) {
   const [pdfFinalSize, setPdfFinalSize] = useState(0);
   const [pdfProgress, setPdfProgress] = useState("");
   const [isCalculatingPdf, setIsCalculatingPdf] = useState(false);
-  const [pdfPreviewUrl, setPdfPreviewUrl] = useState(null);
+  const [previewPdfBytes, setPreviewPdfBytes] = useState(null);
   const cachedPdfResultRef = useRef({ key: "", bytes: null });
 
   const PAPER_SIZES_PT = {
@@ -60,9 +57,9 @@ export default function ResizeTool({ hideBack = false }) {
 
   useEffect(() => {
     return () => {
-      if (pdfPreviewUrl) URL.revokeObjectURL(pdfPreviewUrl);
+      if (compressedPreviewUrl) URL.revokeObjectURL(compressedPreviewUrl);
     };
-  }, [pdfPreviewUrl]);
+  }, [compressedPreviewUrl]);
 
   const handleDragOver = (e) => {
     e.preventDefault();
@@ -74,23 +71,35 @@ export default function ResizeTool({ hideBack = false }) {
     setIsDragging(false);
   };
 
-  const processImageFile = (file) => {
-    if (file && file.type.startsWith("image/")) {
+  const processImageFile = async (file) => {
+    if (!isSupportedImageFile(file)) {
+      Swal.fire("Format tidak didukung", "Harap masukkan file gambar (JPG, PNG, WEBP, atau HEIC/HEIF)", "error");
+      return;
+    }
+
+    const mightBeHeic = isHeicExtensionOrMime(file) || !file.type;
+    if (mightBeHeic) {
+      Swal.fire({ title: "Memproses foto...", text: "Mengonversi gambar agar siap diedit & dipreview", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    }
+
+    try {
+      const { blob, name } = await normalizeImageFile(file, "image/jpeg", 0.95);
       setCrop(undefined);
       setCompletedCrop(null);
       setImageScale(100);
+      setOriginalImageSize(file.size);
+      setImageFileName(name || file.name);
       const reader = new FileReader();
       reader.addEventListener("load", () => {
         setImgSrc(reader.result?.toString() || "");
+        if (mightBeHeic) Swal.close();
       });
-      reader.readAsDataURL(file);
-    } else {
-      Swal.fire("Format tidak didukung", "Harap masukkan file gambar", "error");
+      reader.readAsDataURL(blob);
+    } catch (err) {
+      console.error(err);
+      Swal.fire("Gagal Membaca Gambar", "Pastikan file gambar (termasuk HEIC iPhone) valid dan tidak rusak.", "error");
     }
   };
-
-  const isPdfFile = (file) =>
-    Boolean(file && (file.type?.toLowerCase().includes("pdf") || file.name?.toLowerCase().endsWith(".pdf")));
 
   const processPdfFile = async (file) => {
     if (!isPdfFile(file)) {
@@ -100,8 +109,7 @@ export default function ResizeTool({ hideBack = false }) {
     try {
       const arrayBuffer = await file.arrayBuffer();
       const pdfDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
-      if (pdfPreviewUrl) URL.revokeObjectURL(pdfPreviewUrl);
-      setPdfPreviewUrl(null);
+      setPreviewPdfBytes(null);
       cachedPdfResultRef.current = { key: "", bytes: null };
       setPdfFile(file);
       setPdfPageCount(pdfDoc.getPageCount());
@@ -250,6 +258,7 @@ export default function ResizeTool({ hideBack = false }) {
         });
         if (!cancelled && bytes) {
           setPdfFinalSize(bytes.length);
+          setPreviewPdfBytes(bytes);
         }
       } catch (err) {
         console.error(err);
@@ -284,11 +293,12 @@ export default function ResizeTool({ hideBack = false }) {
   const onSelectFile = (e) => {
     if (e.target.files && e.target.files.length > 0) {
       processImageFile(e.target.files[0]);
+      e.target.value = "";
     }
   };
 
   const onImageLoad = (e) => {
-    const { width, height, naturalWidth, naturalHeight } = e.currentTarget;
+    const { naturalWidth, naturalHeight } = e.currentTarget;
     setFinalWidth(naturalWidth);
     setFinalHeight(naturalHeight);
   };
@@ -357,15 +367,18 @@ export default function ResizeTool({ hideBack = false }) {
     }
   }, [completedCrop, imageScale, imgSrc]);
 
-  // Calculate file size from preview canvas
+  // Calculate file size & compressed live preview from preview canvas
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (previewCanvasRef.current && finalWidth > 0) {
+      if (previewCanvasRef.current && finalWidth > 0 && finalHeight > 0) {
         previewCanvasRef.current.toBlob((blob) => {
-          if (blob) setFinalFileSize(blob.size);
+          if (blob) {
+            setFinalFileSize(blob.size);
+            setCompressedPreviewUrl(URL.createObjectURL(blob));
+          }
         }, imageFormat, imageQuality / 100);
       }
-    }, 300);
+    }, 250);
     return () => clearTimeout(timer);
   }, [finalWidth, finalHeight, completedCrop, imageScale, imgSrc, imageFormat, imageQuality]);
 
@@ -391,26 +404,6 @@ export default function ResizeTool({ hideBack = false }) {
     }
   };
 
-  const handlePreviewPdf = async () => {
-    if (!pdfFile) return;
-    try {
-      Swal.fire({ title: "Membuat Preview PDF...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      const pdfBytes = await generateProcessedPdfBytes();
-      if (!pdfBytes) {
-        Swal.close();
-        return;
-      }
-      setPdfFinalSize(pdfBytes.length);
-      if (pdfPreviewUrl) URL.revokeObjectURL(pdfPreviewUrl);
-      const url = URL.createObjectURL(new Blob([pdfBytes], { type: "application/pdf" }));
-      setPdfPreviewUrl(url);
-      Swal.close();
-    } catch (err) {
-      console.error(err);
-      Swal.fire("Error", "Gagal membuat preview PDF.", "error");
-    }
-  };
-
   const processAndDownloadPdf = async () => {
     if (!pdfFile) return;
     try {
@@ -421,6 +414,7 @@ export default function ResizeTool({ hideBack = false }) {
         return;
       }
       setPdfFinalSize(pdfBytes.length);
+      setPreviewPdfBytes(pdfBytes);
       const blob = new Blob([pdfBytes], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -474,12 +468,15 @@ export default function ResizeTool({ hideBack = false }) {
               onDrop={handleDrop}
               className={`border-2 border-dashed rounded-2xl p-6 text-center transition-colors ${isDragging ? 'border-pink-500 bg-pink-50' : 'border-slate-200 hover:bg-slate-50'}`}
             >
-              <input type="file" accept="image/*" onChange={onSelectFile} className="hidden" id="img-upload" />
+              <input type="file" accept="image/*,.heic,.heif" onChange={onSelectFile} className="hidden" id="img-upload" />
               <label htmlFor="img-upload" className="cursor-pointer flex flex-col items-center gap-3">
                 <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors ${isDragging ? 'bg-pink-600 text-white' : 'bg-pink-100 text-pink-600'}`}>
                   <Upload size={20} />
                 </div>
-                <span className="font-bold text-slate-600">Klik atau Tarik (Drag & Drop) Gambar ke sini</span>
+                <div>
+                  <span className="font-bold text-slate-600 block">Klik atau Tarik (Drag & Drop) Gambar ke sini</span>
+                  <span className="text-xs text-slate-400">Mendukung JPG, PNG, WEBP, dan HEIC / HEIF (iPhone){imageFileName ? ` • Terpilih: ${imageFileName}` : ""}</span>
+                </div>
               </label>
             </div>
 
@@ -552,9 +549,14 @@ export default function ResizeTool({ hideBack = false }) {
                     <div className="bg-slate-50 rounded-lg p-3 text-center border border-slate-200">
                       <p className="text-xs text-slate-500 font-semibold mb-1">Ukuran Hasil Akhir:</p>
                       <p className="text-lg font-black text-slate-700">{finalWidth}px <span className="text-slate-400 font-normal">x</span> {finalHeight}px</p>
-                      {finalFileSize > 0 && (
-                        <p className="text-sm font-bold text-pink-600 mt-1">{formatBytes(finalFileSize)}</p>
-                      )}
+                      <div className="flex items-center justify-center gap-3 mt-1 text-xs">
+                        {originalImageSize > 0 && (
+                          <span className="text-slate-400 font-semibold">Asli: {formatBytes(originalImageSize)}</span>
+                        )}
+                        {finalFileSize > 0 && (
+                          <span className="font-bold text-pink-600">Hasil: {formatBytes(finalFileSize)}</span>
+                        )}
+                      </div>
                     </div>
                     
                     <div className="pt-4 mt-2">
@@ -570,6 +572,7 @@ export default function ResizeTool({ hideBack = false }) {
                       <p className="text-[10px] text-slate-500 font-medium">Gunakan 2 jari / scroll untuk zoom</p>
                     </div>
                     <div className="w-full relative overflow-hidden h-[350px] bg-transparent bg-checkered p-2 rounded-lg border border-slate-200 shadow-inner" style={{ backgroundImage: "url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAMUlEQVQ4T2NkYNgfQEhD/4nEi8gYjMPEgBQjV4PGAUZAQA2jxgFGBgQjYk+cRBo2BgAAX5745rP8O5AAAAAASUVORK5CYII=')" }}>
+                      <canvas ref={previewCanvasRef} className="hidden" />
                       <TransformWrapper
                         initialScale={1}
                         centerOnInit={true}
@@ -585,10 +588,14 @@ export default function ResizeTool({ hideBack = false }) {
                               <button type="button" onClick={() => zoomIn()} className="p-1.5 text-slate-600 hover:text-pink-600 rounded bg-white shadow-sm border border-slate-100"><ZoomIn size={14}/></button>
                             </div>
                             <TransformComponent wrapperStyle={{ width: "100%", height: "100%" }} contentStyle={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                              <canvas 
-                                ref={previewCanvasRef} 
-                                className="shadow-md rounded border border-slate-300 bg-white max-w-full max-h-full object-contain"
-                              />
+                              {compressedPreviewUrl && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={compressedPreviewUrl}
+                                  alt="Live Preview Hasil"
+                                  className="shadow-md rounded border border-slate-300 bg-white max-w-full max-h-full object-contain"
+                                />
+                              )}
                             </TransformComponent>
                           </>
                         )}
@@ -625,159 +632,158 @@ export default function ResizeTool({ hideBack = false }) {
             </div>
 
             {pdfFile && (
-              <div className="bg-slate-50 border border-slate-200 p-6 rounded-2xl max-w-2xl mx-auto space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
-                  <h3 className="font-bold text-slate-700">Pengaturan Kompres & Resize PDF</h3>
-                  <div className="flex bg-white p-1 rounded-xl border border-slate-200">
-                    <button
-                      type="button"
-                      onClick={() => setPdfMode("compress")}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                        pdfMode === "compress" ? "bg-rose-600 text-white shadow-sm" : "text-slate-500 hover:text-slate-700"
-                      }`}
-                    >
-                      <Minimize2 size={14} /> Kompres Ukuran (MB/KB)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPdfMode("resize")}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                        pdfMode === "resize" ? "bg-rose-600 text-white shadow-sm" : "text-slate-500 hover:text-slate-700"
-                      }`}
-                    >
-                      <Maximize2 size={14} /> Ubah Ukuran Kertas
-                    </button>
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div className="lg:col-span-5 bg-slate-50 border border-slate-200 p-5 rounded-2xl space-y-5">
+                  <div className="flex flex-col gap-3 border-b border-slate-200 pb-3">
+                    <h3 className="font-bold text-slate-700">Pengaturan Kompres & Resize PDF</h3>
+                    <div className="flex bg-white p-1 rounded-xl border border-slate-200">
+                      <button
+                        type="button"
+                        onClick={() => setPdfMode("compress")}
+                        className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                          pdfMode === "compress" ? "bg-rose-600 text-white shadow-sm" : "text-slate-500 hover:text-slate-700"
+                        }`}
+                      >
+                        <Minimize2 size={14} /> Kompres (MB/KB)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPdfMode("resize")}
+                        className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                          pdfMode === "resize" ? "bg-rose-600 text-white shadow-sm" : "text-slate-500 hover:text-slate-700"
+                        }`}
+                      >
+                        <Maximize2 size={14} /> Ukuran Kertas
+                      </button>
+                    </div>
                   </div>
-                </div>
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="bg-white p-3.5 rounded-xl border border-slate-200 text-center shadow-sm">
-                    <p className="text-xs text-slate-400 font-bold uppercase tracking-wider mb-1">Ukuran Asli</p>
-                    <p className="text-lg font-black text-slate-700">{formatBytes(pdfOriginalSize)}</p>
-                  </div>
-                  <div className="bg-rose-50 p-3.5 rounded-xl border border-rose-200 text-center shadow-sm">
-                    <p className="text-xs text-rose-500 font-bold uppercase tracking-wider mb-1">Hasil (Estimasi)</p>
-                    <p className="text-lg font-black text-rose-700">
-                      {isCalculatingPdf ? "Menghitung..." : pdfFinalSize > 0 ? formatBytes(pdfFinalSize) : "-"}
-                    </p>
-                    {!isCalculatingPdf && pdfFinalSize > 0 && pdfOriginalSize > 0 && (
-                      <p className={`text-[11px] font-bold mt-0.5 ${pdfFinalSize < pdfOriginalSize ? "text-emerald-600" : "text-amber-600"}`}>
-                        {pdfFinalSize < pdfOriginalSize
-                          ? `Hemat ${Math.round(((pdfOriginalSize - pdfFinalSize) / pdfOriginalSize) * 100)}%`
-                          : "Ukuran sama/lebih besar (coba turunkan kualitas/resolusi)"}
+                  
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="bg-white p-3 rounded-xl border border-slate-200 text-center shadow-sm">
+                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Ukuran Asli</p>
+                      <p className="text-base font-black text-slate-700">{formatBytes(pdfOriginalSize)}</p>
+                    </div>
+                    <div className="bg-rose-50 p-3 rounded-xl border border-rose-200 text-center shadow-sm">
+                      <p className="text-[10px] text-rose-500 font-bold uppercase tracking-wider mb-1">Hasil</p>
+                      <p className="text-base font-black text-rose-700">
+                        {isCalculatingPdf ? "Menghitung..." : pdfFinalSize > 0 ? formatBytes(pdfFinalSize) : "-"}
                       </p>
-                    )}
-                    {isCalculatingPdf && pdfProgress && (
-                      <p className="text-[10px] text-rose-500 font-medium mt-0.5">{pdfProgress}</p>
-                    )}
-                  </div>
-                </div>
-
-                {pdfMode === "compress" ? (
-                  <div className="space-y-4 bg-white p-4 rounded-xl border border-slate-200">
-                    <div>
-                      <label className="flex justify-between text-xs font-bold text-slate-600 mb-1.5">
-                        <span>Resolusi Render Halaman</span>
-                        <span className="text-rose-600 bg-rose-50 px-2 py-0.5 rounded">
-                          {pdfRenderScale <= 0.8 ? "Rendah (Kecil)" : pdfRenderScale <= 1.25 ? "Sedang (Seimbang)" : "Tinggi (Tajam)"} • {Math.round(pdfRenderScale * 100)}%
-                        </span>
-                      </label>
-                      <input
-                        type="range"
-                        min="0.6"
-                        max="2.0"
-                        step="0.1"
-                        value={pdfRenderScale}
-                        onChange={(e) => setPdfRenderScale(parseFloat(e.target.value))}
-                        className="w-full accent-rose-600"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="flex justify-between text-xs font-bold text-slate-600 mb-1.5">
-                        <span>Kualitas Gambar PDF</span>
-                        <span className="text-rose-600 bg-rose-50 px-2 py-0.5 rounded">{pdfQuality}%</span>
-                      </label>
-                      <input
-                        type="range"
-                        min="20"
-                        max="95"
-                        step="5"
-                        value={pdfQuality}
-                        onChange={(e) => setPdfQuality(parseInt(e.target.value, 10))}
-                        className="w-full accent-rose-600"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-slate-600 mb-1.5">Ukuran Kertas Output</label>
-                      <select
-                        value={pdfPaperSize}
-                        onChange={(e) => setPdfPaperSize(e.target.value)}
-                        className="w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-rose-400"
-                      >
-                        <option value="original">Pertahankan Ukuran Kertas Asli</option>
-                        <option value="a4">Standar A4 (210 × 297 mm)</option>
-                        <option value="f4">Standar F4 / Folio (215 × 330 mm)</option>
-                        <option value="letter">Standar Letter (216 × 279 mm)</option>
-                      </select>
+                      {!isCalculatingPdf && pdfFinalSize > 0 && pdfOriginalSize > 0 && (
+                        <p className={`text-[11px] font-bold mt-0.5 ${pdfFinalSize < pdfOriginalSize ? "text-emerald-600" : "text-amber-600"}`}>
+                          {pdfFinalSize < pdfOriginalSize
+                            ? `Hemat ${Math.round(((pdfOriginalSize - pdfFinalSize) / pdfOriginalSize) * 100)}%`
+                            : "Sama/lebih besar (turunkan kualitas)"}
+                        </p>
+                      )}
                     </div>
                   </div>
-                ) : (
-                  <div className="space-y-4 bg-white p-4 rounded-xl border border-slate-200">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-600 mb-1.5">Target Ukuran Kertas</label>
-                      <select
-                        value={pdfPaperSize}
-                        onChange={(e) => setPdfPaperSize(e.target.value)}
-                        className="w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-rose-400"
-                      >
-                        <option value="original">Custom Skala Persentase (%)</option>
-                        <option value="a4">A4 (210 × 297 mm)</option>
-                        <option value="f4">F4 / Folio (215 × 330 mm)</option>
-                        <option value="letter">Letter (216 × 279 mm)</option>
-                      </select>
-                    </div>
 
-                    {pdfPaperSize === "original" && (
+                  {pdfMode === "compress" ? (
+                    <div className="space-y-4 bg-white p-4 rounded-xl border border-slate-200">
                       <div>
                         <label className="flex justify-between text-xs font-bold text-slate-600 mb-1.5">
-                          <span>Skala Dimensi Halaman</span>
-                          <span className="text-rose-600 bg-rose-50 px-2 py-0.5 rounded">{pdfScale}%</span>
+                          <span>Resolusi Render Halaman</span>
+                          <span className="text-rose-600 bg-rose-50 px-2 py-0.5 rounded">
+                            {pdfRenderScale <= 0.8 ? "Rendah (Kecil)" : pdfRenderScale <= 1.25 ? "Sedang" : "Tinggi"} • {Math.round(pdfRenderScale * 100)}%
+                          </span>
                         </label>
                         <input
                           type="range"
-                          min="25"
-                          max="200"
-                          step="5"
-                          value={pdfScale}
-                          onChange={(e) => setPdfScale(parseInt(e.target.value, 10))}
+                          min="0.6"
+                          max="2.0"
+                          step="0.1"
+                          value={pdfRenderScale}
+                          onChange={(e) => setPdfRenderScale(parseFloat(e.target.value))}
                           className="w-full accent-rose-600"
                         />
                       </div>
-                    )}
-                    <p className="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
-                      Mode ini mengubah dimensi kertas/halaman tanpa mengurangi ketajaman teks vektor asli. Untuk mengecilkan ukuran file (MB/KB), gunakan mode <b>Kompres Ukuran</b>.
-                    </p>
-                  </div>
-                )}
-                
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <button
-                    type="button"
-                    onClick={handlePreviewPdf}
-                    disabled={isCalculatingPdf}
-                    className="sm:w-1/3 flex justify-center items-center gap-2 bg-white hover:bg-slate-100 text-slate-700 font-bold py-3 rounded-xl border border-slate-300 transition-all disabled:opacity-50"
-                  >
-                    <Eye size={18} /> Preview
-                  </button>
+
+                      <div>
+                        <label className="flex justify-between text-xs font-bold text-slate-600 mb-1.5">
+                          <span>Kualitas Gambar PDF</span>
+                          <span className="text-rose-600 bg-rose-50 px-2 py-0.5 rounded">{pdfQuality}%</span>
+                        </label>
+                        <input
+                          type="range"
+                          min="20"
+                          max="95"
+                          step="5"
+                          value={pdfQuality}
+                          onChange={(e) => setPdfQuality(parseInt(e.target.value, 10))}
+                          className="w-full accent-rose-600"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-600 mb-1.5">Ukuran Kertas Output</label>
+                        <select
+                          value={pdfPaperSize}
+                          onChange={(e) => setPdfPaperSize(e.target.value)}
+                          className="w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-rose-400"
+                        >
+                          <option value="original">Pertahankan Ukuran Kertas Asli</option>
+                          <option value="a4">Standar A4 (210 × 297 mm)</option>
+                          <option value="f4">Standar F4 / Folio (215 × 330 mm)</option>
+                          <option value="letter">Standar Letter (216 × 279 mm)</option>
+                        </select>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-4 bg-white p-4 rounded-xl border border-slate-200">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-600 mb-1.5">Target Ukuran Kertas</label>
+                        <select
+                          value={pdfPaperSize}
+                          onChange={(e) => setPdfPaperSize(e.target.value)}
+                          className="w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-rose-400"
+                        >
+                          <option value="original">Custom Skala Persentase (%)</option>
+                          <option value="a4">A4 (210 × 297 mm)</option>
+                          <option value="f4">F4 / Folio (215 × 330 mm)</option>
+                          <option value="letter">Letter (216 × 279 mm)</option>
+                        </select>
+                      </div>
+
+                      {pdfPaperSize === "original" && (
+                        <div>
+                          <label className="flex justify-between text-xs font-bold text-slate-600 mb-1.5">
+                            <span>Skala Dimensi Halaman</span>
+                            <span className="text-rose-600 bg-rose-50 px-2 py-0.5 rounded">{pdfScale}%</span>
+                          </label>
+                          <input
+                            type="range"
+                            min="25"
+                            max="200"
+                            step="5"
+                            value={pdfScale}
+                            onChange={(e) => setPdfScale(parseInt(e.target.value, 10))}
+                            className="w-full accent-rose-600"
+                          />
+                        </div>
+                      )}
+                      <p className="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                        Mode ini mengubah dimensi kertas tanpa mengurangi ketajaman teks vektor. Untuk mengecilkan ukuran file (MB/KB), gunakan mode <b>Kompres (MB/KB)</b>.
+                      </p>
+                    </div>
+                  )}
+                  
                   <button 
                     onClick={processAndDownloadPdf} 
                     disabled={isCalculatingPdf}
-                    className="sm:w-2/3 flex justify-center items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-xl transition-all shadow-md disabled:opacity-50"
+                    className="w-full flex justify-center items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-xl transition-all shadow-md disabled:opacity-50"
                   >
                     <Download size={18} /> Download PDF Baru
                   </button>
+                </div>
+
+                <div className="lg:col-span-7">
+                  <InlinePdfPreview
+                    pdfBytes={previewPdfBytes}
+                    loading={isCalculatingPdf}
+                    loadingText={pdfProgress || "Memproses preview PDF..."}
+                    title="Live Preview Hasil PDF"
+                    subtitle={`${pdfFile.name} • ${pdfPageCount} halaman`}
+                  />
                 </div>
               </div>
             )}
@@ -785,39 +791,6 @@ export default function ResizeTool({ hideBack = false }) {
         )}
         
       </div>
-
-      {/* Modal Preview PDF */}
-      {pdfPreviewUrl && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm animate-in fade-in"
-          onClick={() => {
-            URL.revokeObjectURL(pdfPreviewUrl);
-            setPdfPreviewUrl(null);
-          }}
-        >
-          <div
-            className="w-full max-w-5xl h-[85vh] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-5 py-3 bg-slate-900 text-white flex items-center justify-between">
-              <span className="text-sm font-bold flex items-center gap-2">
-                <Eye size={16} className="text-rose-400" /> Preview Hasil PDF ({formatBytes(pdfFinalSize)})
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  URL.revokeObjectURL(pdfPreviewUrl);
-                  setPdfPreviewUrl(null);
-                }}
-                className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white transition-colors"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <iframe src={pdfPreviewUrl} className="flex-1 w-full border-0" title="Preview PDF" />
-          </div>
-        </div>
-      )}
     </div>
   );
 }
